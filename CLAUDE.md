@@ -25,7 +25,7 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   live updates via EventSource (`put`/`patch` events). `S.home = {code, me: 'n'|'p'}` per device.
   Otthon has 3 sub-tabs: Cicák, Teendők (shared to-do + shopping list `todos/{id}: {txt, l:'t'|'s', by, t, done:{by,t}}`,
   chores `chores/{id}: {name, every(days), o}` + `choreLog/{id}: {c, by, t}`, monthly score), Beosztás. Default chores use fixed ids and are
-  written to the DB on the first chore change (`ensureChores`, flag `cs`). Shared special dates `dates: {anniv, bday}` (YYYY-MM-DD).
+  written to the DB on the first chore change (`ensureChores`, flag `cs`). Shared special dates `dates: {anniv, bday, pbday}` (YYYY-MM-DD); built-in fallbacks DATES0 (anniv 12-18, Niki 02-18, Laci 07-31, MM-DD = year unknown). Partner's name: Laci.
 - Easter eggs: December snow + Santa hat on Nyuszi, special-day messages (`D.msg.special`, Easter computed, anniversary/birthday,
   every 100th day together) with one-time confetti (`S.eggs`), 5 quick taps on Nyuszi, long-press on the centre + button,
   secret words in food search (`D.msg.words`), h:h times (11:11) in the bubble.

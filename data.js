@@ -255,9 +255,11 @@ const msg = {
     nonap:'Boldog nőnapot, {n}! Ma minden virág neked nyílik.',
     husvet:'Boldog húsvétot! A nyuszi ma különösen büszke rád – nyilván.',
     halloween:'Bú! Ma a csoki nem kalória, hanem jelmez része.',
-    anniv:'Boldog évfordulót! {y} éve vagy a legjobb dolog, ami velem történt.',
+    anniv:'Boldog évfordulót! {y} éve vagy a legjobb dolog, ami velem történt. Szeretlek – {p}',
     annivDays:'Ma van a {d}. közös napunk! Minden egyes nap megérte.',
-    bday:'Boldog születésnapot, {n}! Ma minden kalória ajándék, és te vagy a legnagyobb ajándék.',
+    annivNoY:'Boldog évfordulót, {n}! Te vagy a legjobb dolog, ami valaha történt velem. Szeretlek – {p}',
+    pbday:'Ma van {p} születésnapja! Egy nagy ölelés és egy szelet torta ma kötelező – a kalóriákat ma nem számoljuk.',
+    bday:'Boldog születésnapot, {n}! Ma minden kalória ajándék, és te vagy a legnagyobb ajándék. Puszi – {p}',
   },
   rest:['Pihi… lélegezz mélyeket.','Igyál egy kortyot!','Mindjárt jön a következő – ügyes vagy!','Rázd ki a karod, lazíts.'],
 };

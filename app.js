@@ -256,15 +256,22 @@ function easterKey(y) {
     h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
   return keyOf(new Date(y, Math.floor(x / 31) - 1, (x % 31) + 1, 12));
 }
-const togetherDays = (k = todayKey()) => { const a = H.dates && H.dates.anniv; return a && k >= a ? Math.round((parseKey(k) - parseKey(a)) / 864e5) : 0; };
+const DATES0 = { anniv: '12-18', bday: '02-18', pbday: '07-31' };
+const dateOf = k => ((H.dates || {})[k] || DATES0[k] || '');
+const togetherDays = (k = todayKey()) => { const a = dateOf('anniv'); return a.length === 10 && k >= a ? Math.round((parseKey(k) - parseKey(a)) / 864e5) : 0; };
+function upcoming(k = todayKey()) {
+  const me = meK(), L = me === 'p' ? [['anniv', 'az évfordulótokig'], ['bday', `${who('n')} szülinapjáig`]] : [['anniv', 'az évfordulótokig'], ['pbday', `${who('p')} szülinapjáig`]], y = +k.slice(0, 4), out = [];
+  for (const [id, txt] of L) { const md = dateOf(id).slice(-5); if (!md) continue; let t = `${y}-${md}`; if (t < k) t = `${y + 1}-${md}`; const n = Math.round((parseKey(t) - parseKey(k)) / 864e5); if (n > 0 && n <= 10) out.push({ id, n, txt }); }
+  return out.sort((a, b) => a.n - b.n);
+}
 function specialDay(k = todayKey()) {
   const M = D.msg.special; if (!M) return null;
-  const md = k.slice(5), y = +k.slice(0, 4), dt = H.dates || {}, sub = s => s.replaceAll('{n}', S.profile.name);
-  if (dt.bday && dt.bday.slice(5) === md) return { id: 'bday', text: sub(M.bday) };
-  if (dt.anniv && k > dt.anniv) {
-    if (dt.anniv.slice(5) === md) return { id: 'anniv', text: M.anniv.replace('{y}', y - +dt.anniv.slice(0, 4)) };
-    const n = togetherDays(k); if (n % 100 === 0) return { id: 'd' + n, text: M.annivDays.replace('{d}', n) };
-  }
+  const md = k.slice(5), y = +k.slice(0, 4), sub = s => s.replaceAll('{n}', S.profile.name).replaceAll('{p}', who('p'));
+  const an = dateOf('anniv'), bd = dateOf('bday'), pb = dateOf('pbday');
+  if (bd && bd.slice(-5) === md) return { id: 'bday', text: sub(M.bday) };
+  if (pb && pb.slice(-5) === md && M.pbday) return { id: 'pbday', text: sub(M.pbday) };
+  if (an && an.slice(-5) === md && (an.length < 10 || k > an)) return { id: 'anniv', text: sub(an.length === 10 ? M.anniv.replace('{y}', y - +an.slice(0, 4)) : M.annivNoY || M.anniv) };
+  { const n = togetherDays(k); if (n > 0 && n % 100 === 0) return { id: 'd' + n, text: sub(M.annivDays.replace('{d}', n)) }; }
   const e = easterKey(y); if (k === e || k === addDays(e, 1)) return { id: 'husvet', text: sub(M.husvet) };
   const T = { '12-06': 'mikulas', '12-24': 'karacsony', '12-25': 'karacsony', '12-26': 'karacsony', '12-31': 'szilveszter', '01-01': 'ujev', '02-14': 'valentin', '03-08': 'nonap', '10-31': 'halloween' }[md];
   return T ? { id: T, text: sub(M[T]) } : null;
@@ -966,7 +973,7 @@ const HKEY = 'niki-app:home', HQKEY = 'niki-app:homeq';
 const SLOTS = [['reggel', 'Reggel', 'sun'], ['del', 'Dél', 'bowl'], ['este', 'Este', 'moon']];
 const SHIFT_COL = ['#c99a5c', '#9b3553', '#41587f', '#5f8f77', '#8c6b9e', '#c97b63', '#6f93c7'];
 function homeDefaults() {
-  return { names: { n: 'Niki', p: 'Párom' },
+  return { names: { n: 'Niki', p: 'Laci' },
     cats: { yuki: { name: 'Yuki', o: 1 }, hina: { name: 'Hina', o: 2 } },
     types: { de: { name: 'Délelőtt', ab: 'DE', from: '06:00', to: '14:00', col: 0, o: 1 }, du: { name: 'Délután', ab: 'DU', from: '14:00', to: '22:00', col: 1, o: 2 },
       ej: { name: 'Éjszaka', ab: 'ÉJ', from: '22:00', to: '06:00', col: 2, o: 3 }, sz: { name: 'Szabadnap', ab: 'SZ', from: '', to: '', col: 3, o: 4 }, ev: { name: 'Szabadság', ab: 'SZB', from: '', to: '', col: 4, o: 5 } },
@@ -977,7 +984,7 @@ const CHORE_DEF = [['mosogatas', 'Mosogatás', 1], ['konyha', 'Konyhapult, tűzh
 function choreDefaults() { return Object.fromEntries(CHORE_DEF.map(([id, name, every], i) => [id, { name, every, o: i + 1 }])); }
 function normH(d) {
   d = d && typeof d === 'object' ? d : {};
-  return { names: Object.assign({ n: 'Niki', p: 'Párom' }, d.names), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
+  return { names: (x => (x.p === 'Párom' && (x.p = 'Laci'), x))(Object.assign({ n: 'Niki', p: 'Laci' }, d.names)), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
 }
 let H = (() => { try { const x = JSON.parse(localStorage.getItem(HKEY)); if (x) return normH(x); } catch (e) {} return homeDefaults(); })();
 let HQ = (() => { try { return JSON.parse(localStorage.getItem(HQKEY)) || {}; } catch (e) { return {}; } })();
@@ -1158,11 +1165,12 @@ function renderHome() {
   }
   $('#view').innerHTML = `<div class="ptitle"><h1>Otthon</h1>${mascot(homeTab === 'cicak' ? 'happy' : 'wink', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
     <div class="seg">${[['cicak', 'Cicák'], ['teendo', 'Teendők'], ['beo', 'Beosztás']].map(([k, n]) => `<button data-a="htab" data-k="${k}" class="${homeTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${syncLine()}${body}
+    ${syncLine()}${upcoming().map(u => `<p class="soon">${ic('gift', 'width="16"')}<span>Még <b>${u.n} nap</b> ${esc(u.txt)}${u.id === 'anniv' || u.id === (meK() === 'p' ? 'bday' : 'pbday') ? ' – megvan már az ajándék?' : ''}</span></p>`).join('')}${body}
     <div class="card"><div class="ch"><span class="mi">${ic('pen')}</span><h2>Beállítások</h2></div>
       <div class="grid2" style="margin-top:12px"><label>Niki neve<input data-hname="n" value="${esc(who('n'))}" maxlength="20"></label><label>Párja neve<input data-hname="p" value="${esc(who('p'))}" maxlength="20"></label></div>
-      <div class="grid2" style="margin-top:12px"><label>Évfordulótok<input type="date" data-hdate="anniv" value="${esc((H.dates || {}).anniv || '')}"></label><label>${esc(who('n'))} szülinapja<input type="date" data-hdate="bday" value="${esc((H.dates || {}).bday || '')}"></label></div>
-      ${togetherDays() ? `<p class="note" style="margin:8px 0 0">${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px;color:var(--rose)"')} Ma ${togetherDays()} napja vagytok együtt.</p>` : '<p class="note" style="margin:8px 0 0">Ezeken a napokon az app is ünnepel – meglepetés.</p>'}
+      <p class="sec">Különleges napok</p>
+      <div class="grid2">${[['anniv', 'Évfordulótok'], ['bday', `${esc(who('n'))} szülinapja`], ['pbday', `${esc(who('p'))} szülinapja`]].map(([k, n]) => { const v = dateOf(k); return `<label>${n}<input type="date" data-hdate="${k}" value="${v.length === 10 ? esc(v) : ''}">${v.length < 10 && v ? `<small class="note" style="font-weight:600">${parseKey('2000-' + v).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })} – az év még nincs megadva</small>` : ''}</label>`; }).join('')}</div>
+      <p class="note" style="margin:8px 0 0">${togetherDays() ? `${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px;color:var(--rose)"')} Ma ${togetherDays()} napja vagytok együtt.` : 'Ezeken a napokon az app is ünnepel. Az évforduló évével azt is kiírja, hány napja vagytok együtt.'}</p>
       <p class="sec">Cicák</p>
       ${cats.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-cat="${c.id}" value="${esc(c.name)}" maxlength="20" aria-label="Cica neve" style="flex:1"><button class="x" data-a="delCat" data-id="${c.id}" aria-label="${esc(c.name)} törlése">×</button></div>`).join('')}
       <button class="btn" data-a="addCat">+ Új cica</button>
