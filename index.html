@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Niki napja</title>
 <meta name="description" content="Niki személyes kalória-, víz- és edzésnaplója.">
-<meta name="theme-color" content="#e0457b">
+<meta name="theme-color" content="#6e1f3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,7 @@
 <nav class="tabbar" aria-label="Fő menü"><div class="in">
   <a class="tab" href="#ma" data-tab="ma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Ma</a>
   <a class="tab" href="#edzes" data-tab="edzes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/></svg>Edzés</a>
-  <button class="fab" id="fab" aria-label="Gyors hozzáadás">+</button>
+  <button class="fab" id="fab" aria-label="Gyors hozzáadás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <a class="tab" href="#haladas" data-tab="haladas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M7 15l4-4 3 3 5-6"/></svg>Haladás</a>
   <a class="tab" href="#en" data-tab="en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Én</a>
 </div></nav>
@@ -35,6 +35,7 @@
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tBtn"></button></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
+<script src="config.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

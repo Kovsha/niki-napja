@@ -10,6 +10,27 @@
 3. Megjelenik a barackos ikon. Innen indítva teljes képernyős appként fut, offline is.
 4. Első vonalkód-beolvasáskor engedélyezni kell a kamerát.
 
+## Push-üzenetek küldése Nikinek (OneSignal, ingyenes)
+
+Egyszer kell beállítani:
+
+1. Regisztrálj: https://onesignal.com (Google-fiókkal is lehet). Az ingyenes csomag elég.
+2. **New App/Website** → név: `Niki napja` → platform: **Web**.
+3. Integráció: **Custom Code**.
+   - Site Name: `Niki napja`
+   - Site URL: `https://kovsha.github.io`
+   - (Ikonnak feltöltheted az `icons/icon-192.png` fájlt.)
+   - Mentés.
+4. Másold ki az **App ID**-t (Settings → Keys & IDs), és add meg Claude-nak – ő beírja a
+   `config.js` fájlba és feltölti. (Az App ID nem titkos, nyugodtan a kódba kerülhet.)
+5. Niki iPhone-ján (iOS 16.4 vagy újabb): az appot a **főképernyőről** nyissa meg →
+   a Ma oldalon „Kérsz üzeneteket? → Bekapcsolom” → **Engedélyezés**.
+
+Üzenet küldése: OneSignal → **Messages → Push → New Push** → írd meg a címet és az üzenetet →
+Audience: *Subscribed Users* → **Send** (vagy *Schedule*, ha későbbre időzítenéd – így előre
+beütemezhetsz akár egy hétnyi reggeli üzenetet). Launch URL: `https://kovsha.github.io/niki-napja/`.
+Ha Niki rákoppint, az app megnyílik, és az üzenet a Ma oldal tetején, valamint az Én → Üzenetek alatt is megmarad.
+
 ## Folytatás az otthoni gépen (egyszer kell beállítani)
 
 PowerShellben, egymás után:
@@ -55,7 +76,8 @@ Ehhez minden kiadásnál emelni kell a `sw.js` elején a `VERSION` értékét (p
 
 ## Adatok
 
-- Niki adatai (napló, edzések, súly) csak az ő telefonján vannak, a GitHubra nem kerülnek fel.
+- Niki adatai (napló, edzések, súly, formafotók) csak az ő telefonján vannak, a GitHubra nem kerülnek fel.
+- A formafotók a „Mentés fotókkal” gombbal kerülnek a biztonsági mentésbe.
 - **Én → Mentés fájlba**: biztonsági mentés JSON-fájlba (iCloud Drive-ra menthető).
   **Visszatöltés**: új telefonon vagy törlés után ebből állítható vissza.
 - Online termékadatok: Open Food Facts (ODbL licenc).

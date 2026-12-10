@@ -163,25 +163,25 @@ const exercises = [
 ];
 
 const plans = [
-  { id:'kezdo', name:'Kezdő teljes test', level:'Kezdő', days:'Heti 3×', dur:'40 perc', color:'#e0457b',
+  { id:'kezdo', name:'Kezdő teljes test', level:'Kezdő', days:'Heti 3×', dur:'40 perc', color:'#6e1f3a',
     desc:'Minden fontos izomcsoport, egyszerű gyakorlatokkal. Tökéletes első lépés – A és B napot váltogasd.',
     workouts:[
       { name:'A nap', items:[['guggolas',3,'12',60],['fekvo',3,'8–10',60],['evezes',3,'10/oldal',60],['hid',3,'15',45],['plank',3,'30 mp',45]] },
       { name:'B nap', items:[['kitores',3,'10/oldal',60],['vallnyomas',3,'10',60],['roman',3,'12',60],['deadbug',3,'10/oldal',45],['oldalplank',2,'20 mp/oldal',45]] } ] },
-  { id:'popsi', name:'Popsi & láb fókusz', level:'Középhaladó', days:'Heti 2×', dur:'50 perc', color:'#ff7a59',
+  { id:'popsi', name:'Popsi & láb fókusz', level:'Középhaladó', days:'Heti 2×', dur:'50 perc', color:'#8a4a37',
     desc:'Farizom- és lábedzés, ami tényleg érződik. Hip thrusttal, bolgár guggolással és gumiszalaggal.',
     workouts:[
       { name:'Erő nap', items:[['hipthrust',4,'10',90],['bolgar',3,'10/oldal',75],['roman',3,'10',75],['szumo',3,'12',60],['oldallepes',3,'12/irány',45]] },
       { name:'Formázó nap', items:[['fellepes',3,'12/oldal',60],['kitores',3,'12/oldal',60],['hid',3,'20',45],['szamar',3,'15/oldal',45],['vadli',3,'15',45]] } ] },
-  { id:'otthon', name:'Otthoni, eszköz nélkül', level:'Kezdő', days:'Heti 3×', dur:'30 perc', color:'#18a999',
+  { id:'otthon', name:'Otthoni, eszköz nélkül', level:'Kezdő', days:'Heti 3×', dur:'30 perc', color:'#36604c',
     desc:'Csak egy matrac kell. Körben végezd: minden gyakorlat egyszer, majd ismételd 3 körön át.',
     workouts:[
       { name:'Kör', items:[['guggolas',3,'15',30],['fekvo',3,'8',30],['hid',3,'15',30],['superman',3,'12',30],['bicikli',3,'20',30],['plank',3,'30 mp',60]] } ] },
-  { id:'hiit', name:'20 perces zsírégető HIIT', level:'Haladó', days:'Heti 2×', dur:'20 perc', color:'#f2a516',
+  { id:'hiit', name:'20 perces zsírégető HIIT', level:'Haladó', days:'Heti 2×', dur:'20 perc', color:'#8a683d',
     desc:'40 mp munka, 20 mp pihenő, 4 kör. Rövid, de rendesen megizzaszt – a végén jár a büszke mosoly.',
     workouts:[
       { name:'HIIT', items:[['terpesz',4,'40 mp',20],['guggoloujras',4,'40 mp',20],['hegymaszo',4,'40 mp',20],['burpee',4,'40 mp',20],['orosz',4,'40 mp',60]] } ] },
-  { id:'core', name:'Erős core 15 perc', level:'Bármilyen', days:'Heti 2–3×', dur:'15 perc', color:'#6c8cff',
+  { id:'core', name:'Erős core 15 perc', level:'Bármilyen', days:'Heti 2–3×', dur:'15 perc', color:'#41587f',
     desc:'Has és törzs: jobb tartás, kevesebb derékfájás. Bármelyik edzés végére is beillesztheted.',
     workouts:[
       { name:'Core', items:[['deadbug',3,'10/oldal',30],['plank',3,'40 mp',30],['oldalplank',2,'25 mp/oldal',30],['labemeles',3,'12',30],['orosz',3,'20',45]] } ] },
@@ -205,6 +205,26 @@ const msg = {
   goal:['Pont célban vagy – hibátlan nap!','Telitalálat, {n}! Ez egy tökéletes nap volt.'],
   over:['Kicsit több lett ma? Semmi baj. Egy nap nem a világ, holnap új lap.','Ma kényeztetted magad – teljesen rendben van. Szeretlek így is, úgy is.'],
   workout:['Edzés letudva! Az izmaid most csendben tapsolnak.','Ez kemény volt – és te még keményebb. Büszke vagyok rád!','Kész! Jár egy hosszú zuhany és egy nagy ölelés.'],
+  daily:['Ma is jó, hogy vagy. Nem kell tökéletesnek lenned ahhoz, hogy csodás legyél.','Egy kis lépés ma többet ér, mint egy nagy terv holnapra.','Büszke vagyok rád – azért is, amit senki nem lát.','A tested nem projekt, hanem otthon. Bánj vele szeretettel.','Ha ma nehéz, az is rendben van. Holnap újra próbáljuk – együtt.',
+    'A mosolyod még mindig a kedvenc látványom.','Igyál egy pohár vizet, és gondolj valamire, ami ma jólesett.','Erősebb vagy, mint gondolod, és szebb, mint hiszed.','A kitartásod lenyűgöz. Komolyan.','Ma kényeztesd magad valamivel, ami nem étel: egy sétával, egy zenével, egy öleléssel.',
+    'A legjobb formád nem egy szám a mérlegen, hanem ahogy ragyogsz, amikor jól vagy.','Minden egészséges falat egy kis szeretetvallomás saját magadnak.','Ha ma elfáradsz, gyere ide – megvan a helyed a vállamon.','Te nem csak célokat érsz el – te inspirálsz.','A mai napod lehet egyszerű is. Az egyszerű is szép.',
+    'Szeretem, ahogy próbálkozol, még akkor is, ha nem megy elsőre.','Lélegezz mélyet. Minden rendben lesz.','A türelem is edzés – és te ebben is egyre jobb vagy.','Emlékszel, honnan indultál? Nézd meg, hol tartasz már.','Ma is van legalább egy dolog, amiért hálás lehetsz. Én például érted vagyok.',
+    'Egy jó reggeli, egy jó gondolat, egy jó nap. Ebben a sorrendben.','Nem kell mindent ma megoldanod. Csak a következő lépést.','A szíved a legerősebb izmod – és a legszebb is.','Csak hogy tudd: valaki ma is mosolyogva gondol rád.','Ha elcsúszik egy nap, az nem kudarc, hanem élet. Megyünk tovább.',
+    'Egészséges vagy, erős vagy, szeretve vagy. Ez a lényeg.','Ma próbálj meg olyan kedves lenni magadhoz, mint másokhoz szoktál.','A legszebb edzésruha a magabiztosság. Neked nagyon jól áll.','Egy kocka csoki belefér. A boldogság is egészség.','Te vagy a kedvenc emberem. Ez nem változik, bármit mutat a mérleg.',
+    'Haladás, nem tökéletesség. Ez a mai jelszó.','Nézz a tükörbe, és mondd: ügyes vagyok. Mert az vagy.','Minden pohár víz, minden lépés, minden jó döntés összeadódik.','Ha ma sétálsz egyet, vigyél magaddal egy jó gondolatot is.','A fáradtság azt jelenti, hogy dolgoztál. A pihenés azt, hogy okos vagy.',
+    'Az energiád ragályos – köszönöm, hogy megosztod velem.','Ma legyen egy kicsit több zöldség és egy kicsit több nevetés.','Nem a gyorsaság számít, hanem hogy nem adod fel.','Gyönyörű vagy belül és kívül is. Ezt ne felejtsd el.','Az alvás a titkos fegyvered. Ma este feküdj le időben.',
+    'Ma te döntöd el, milyen napod lesz. Szerintem jó lesz.','A tested minden nap csodát tesz érted. Köszönd meg neki egy kis mozgással.','Ha bármi bánt, mondd el. Ezért vagyok itt.','A siker nem egyenes vonal. A tiéd épp felfelé ível.','Egy ölelés ma is jár neked. Kérd ki nyugodtan.',
+    'A mai nap kis győzelmei holnap nagy változások lesznek.','Hihetetlen, mennyi mindent elbírsz. De nem kell egyedül.','Csak egy emlékeztető: a nevetés is kalóriát éget. Úgyhogy hajrá.','Szép az, aki boldog. Te pedig mindkettőt tudod.','Ha ma semmi nem jön össze, egy dolog biztos: szeretlek.',
+    'Építs ma egy kis szokást – a nagy változások ilyenekből állnak.','A mozgás nem büntetés, hanem ünnep. Ünnepeld a testedet.','Már az is erő, hogy megnyitottad ezt az appot.','Ma legyen a kedvenc ételed egészséges változata a tányérodon.','Egyre jobban vigyázol magadra. Ez a legszebb dolog, amit látok.',
+    'Ne hasonlítsd magad senkihez. Te egyedi kiadás vagy.','A hét közepén is ugyanolyan ragyogó vagy, mint hétfőn.','A mai nap is a tiéd. Csináld a magad tempójában.','Ha holnap visszanézel a mai napra, legyél rá büszke. Én az leszek.','Te + kitartás = megállíthatatlan.'],
+  moods:[['szuper','Szuper'],['jol','Jól'],['meg','Megvagyok'],['faradt','Fáradt'],['nehez','Nehéz nap']],
+  moodReply:{
+    szuper:['Ez az! Ez a ragyogás kell a világnak.','Imádom, amikor így érzed magad. Használd ki a lendületet!'],
+    jol:['Örülök! Egy jó nap alapja már megvan.','Szuper. Egy pohár víz, és még jobb lesz.'],
+    meg:['Az is rendben van, ha csak megvagy. Lassan, kedvesen.','Egy kis séta vagy egy jó zene sokat dobhat rajta.'],
+    faradt:['Ma a pihenés is edzés. Feküdj le korábban, megérdemled.','Fáradtan is ügyes vagy. Ma ne hajtsd túl magad.'],
+    nehez:['Sajnálom, hogy nehéz. Gyere, ölelj meg – ma ne a számokkal foglalkozz.','Egy nehéz nap nem határoz meg. Holnap új lap, és én itt vagyok.'],
+  },
   rest:['Pihi… lélegezz mélyeket.','Igyál egy kortyot!','Mindjárt jön a következő – ügyes vagy!','Rázd ki a karod, lazíts.'],
 };
 

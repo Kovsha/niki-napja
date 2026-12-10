@@ -11,6 +11,13 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   `sw.js` offline cache; `manifest.webmanifest` + `icons/`.
 - All user data lives in `localStorage` key `niki-app:v1` (one JSON object `S`). Keep that key and the shape
   backward compatible: Niki's existing data must still load after an update. Export/import JSON is in the "Én" tab.
+- Progress photos: IndexedDB `niki-photos` / store `photos` ({id, d, t, pose, note, blob, thumb}), JPEG-compressed on device,
+  never uploaded. "Mentés fotókkal" exports them as data URLs inside the backup JSON; import restores them.
+- Push: OneSignal Web SDK v16, App ID in `config.js` (empty = feature hidden). OneSignal's worker is imported at the top
+  of our own `sw.js` (one service worker per scope); init passes serviceWorkerPath/scope derived from location.
+  Received notifications are kept in `S.inbox` (shown on Today and under Én → Üzenetek).
+- Design: "elegant, warm" – wine #6e1f3a hero, powder blush, champagne accents, Fraunces + Plus Jakarta Sans.
+  Daily note (`D.msg.daily`, one per date) and mood check-in (`day.mood`) on the Today screen.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.
 - No AI features (would need a paid API key on a server).

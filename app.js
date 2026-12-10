@@ -35,12 +35,15 @@ const ICON = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M5 9l7 7 7-7"/>',
   play: '<path d="M7 4l13 8-13 8z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
-  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  camera: '<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+  compare: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 const ic = (n, a = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${a}>${ICON[n]}</svg>`;
-const MEALS = [['reggeli', 'Reggeli', 'sun', '#f2a516'], ['ebed', 'Ebéd', 'bowl', '#18a999'], ['vacsora', 'Vacsora', 'moon', '#6c8cff'], ['nasi', 'Nasi', 'apple', '#e0457b']];
+const MEALS = [['reggeli', 'Reggeli', 'sun', '#c99a5c'], ['ebed', 'Ebéd', 'bowl', '#5f8f77'], ['vacsora', 'Vacsora', 'moon', '#6f93c7'], ['nasi', 'Nasi', 'apple', '#9b3553']];
 const mealName = id => (MEALS.find(m => m[0] === id) || MEALS[0])[1];
-const GCOL = { 'Láb': '#ff7a59', 'Popsi': '#e0457b', 'Has, core': '#f2a516', 'Hát': '#18a999', 'Mell': '#6c8cff', 'Váll': '#a46cf0', 'Kar': '#4fa8ff', 'Teljes test': '#ff5d8f' };
+const GCOL = { 'Láb': '#c97b63', 'Popsi': '#9b3553', 'Has, core': '#c99a5c', 'Hát': '#5f8f77', 'Mell': '#6f93c7', 'Váll': '#8c6b9e', 'Kar': '#6f93c7', 'Teljes test': '#b0476a' };
 const EX = Object.fromEntries(D.exercises.map(e => [e.id, e]));
 
 /* ---------- state ---------- */
@@ -49,7 +52,7 @@ const DEF = { name: 'Niki', sex: 'f', age: 28, h: 165, w: 62, targetW: 58, act: 
 function loadState() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   s = s && typeof s === 'object' ? s : {};
-  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null };
+  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked };
 }
 let S = loadState();
 let saveT;
@@ -91,7 +94,7 @@ function mascot(mood = 'happy', extra = '') {
     wow: `<ellipse cx="50" cy="66" rx="4.5" ry="5.5" fill="${ink}"/><ellipse cx="50" cy="68" rx="2.6" ry="2" fill="#ff7f86"/>`,
     sleepy: `<path d="M46 65h8" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/><text x="72" y="34" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">z</text><text x="80" y="24" font-size="9" font-weight="800" fill="#fff" font-family="sans-serif">z</text>`,
     wink: `<path d="M43 63q7 8 14 0z" fill="${ink}"/>`,
-    thirsty: `<ellipse cx="50" cy="66" rx="3.5" ry="3" fill="${ink}"/><path d="M76 44q4 6 0 9q-4-3 0-9z" fill="#4fa8ff"/>`,
+    thirsty: `<ellipse cx="50" cy="66" rx="3.5" ry="3" fill="${ink}"/><path d="M76 44q4 6 0 9q-4-3 0-9z" fill="#6f93c7"/>`,
   }[mood];
   return `<svg class="mascot" viewBox="0 0 100 100" role="img" aria-label="Barack, a kabala" ${extra}><defs><radialGradient id="${g}" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#ffe3c8"/><stop offset=".55" stop-color="#ffad91"/><stop offset="1" stop-color="#ff7d88"/></radialGradient></defs>
   <path d="M53 22q13-14 27-6q-11 13-27 6z" fill="#2eaa78"/><path d="M50 24q-1-8 3-13" stroke="#7a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -119,7 +122,7 @@ function confetti() {
   if (reduced) return;
   const c = $('#confetti'), x = c.getContext('2d'), dpr = devicePixelRatio || 1;
   c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.scale(dpr, dpr);
-  const cols = ['#e0457b', '#ff7a59', '#f2a516', '#18a999', '#6c8cff', '#ffd1dc'];
+  const cols = ['#9b3553', '#c97b63', '#c99a5c', '#5f8f77', '#6f93c7', '#f2d6d3'];
   const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .35, vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: pick(cols), h: Math.random() < .3 }));
   const t0 = performance.now();
   (function f(t) {
@@ -170,7 +173,7 @@ function greeting() {
 }
 function miniRing(frac, on) {
   const C = 2 * Math.PI * 11;
-  return `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3"/><circle cx="15" cy="15" r="11" fill="none" stroke="${on ? '#e0457b' : '#fff'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${Math.min(1, frac) * C} 99" transform="rotate(-90 15 15)"/></svg>`;
+  return `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"/><circle cx="15" cy="15" r="11" fill="none" stroke="${on ? '#e8c79a' : 'rgba(255,255,255,.85)'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${Math.min(1, frac) * C} 99" transform="rotate(-90 15 15)"/></svg>`;
 }
 function recommend(t, s, d) {
   const left = t.budget - s.kcal, h = new Date().getHours(), isToday = sel === todayKey();
@@ -207,29 +210,176 @@ function renderToday() {
       <button data-a="wk" data-v="7" aria-label="Következő hét" style="color:#fff;width:22px">${ic('right', 'width="18"')}</button></div>
     <div class="ringrow">
       <div class="side"><b>${fmt(s.kcal)}</b><span>evett</span></div>
-      <div class="ring"><svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe0ea"/></linearGradient></defs>
+      <div class="ring"><svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c79a"/><stop offset="1" stop-color="#f6e1dc"/></linearGradient></defs>
         <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="15"/>
         <circle id="arc" cx="100" cy="100" r="86" fill="none" stroke="url(#rg)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${lastFrac * C} 999" style="transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)"/>
-        ${over ? `<circle cx="100" cy="100" r="86" fill="none" stroke="#ffd36e" stroke-width="15" stroke-linecap="round" stroke-dasharray="${over * C} 999"/>` : ''}</svg>
+        ${over ? `<circle cx="100" cy="100" r="86" fill="none" stroke="#d98a7a" stroke-width="15" stroke-linecap="round" stroke-dasharray="${over * C} 999"/>` : ''}</svg>
         <div class="mid"><span class="num" id="num">${fmt(lastNum ?? Math.abs(left))}</span><span class="lab">${left < 0 ? 'kcal-lal több' : 'kcal maradt'}</span></div></div>
       <div class="side"><b>${fmt(t.burned)}</b><span>égetett</span></div></div>
-    <div class="macros">${[['Fehérje', 'p'], ['Szénhidrát', 'c'], ['Zsír', 'f']].map(([n, k]) => `<div class="mac"><span>${n}<small>${r0(s[k])}/${r0(t[k])} g</small></span><div class="mbar"><i style="width:${Math.min(100, s[k] / t[k] * 100)}%"></i></div></div>`).join('')}</div>
+    <div class="macros">${[['Fehérje', 'p'], ['Szénhidrát', 'c'], ['Zsír', 'f']].map(([n, k]) => `<div class="mac"><span>${n}</span><div class="mbar"><i style="width:${Math.min(100, s[k] / t[k] * 100)}%"></i></div><small>${r0(s[k])} / ${r0(t[k])} g</small></div>`).join('')}</div>
   </section>
   <div class="pad">
+    ${inboxCard()}${dailyCard(d)}${pushPrompt()}
     <div class="card reco">${mascot(rec.a === 'water' ? 'thirsty' : 'wink')}<div style="flex:1"><p id="recoT">${rec.text}</p>${rec.btn ? `<button class="link" data-a="reco" data-t="${rec.a}" data-v="${esc(rec.v ?? '')}" style="margin-top:6px;font-size:14px">${rec.btn} →</button>` : ''}</div></div>
     ${MEALS.map(([id, n, icon, col]) => { const es = d.entries.filter(e => e.meal === id), ms = sum(es); return `
-    <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása">+</button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       ${es.length ? `<ul class="items">${es.map(e => `<li>${thumb(e)}<button class="nm" data-a="editE" data-id="${e.id}">${esc(e.name)}<small>${e.food && e.food.recipe ? fmt1(e.g / 100) + ' adag' : fmt(e.g) + ' g'}${e.brand ? ' · ' + esc(e.brand) : ''} · F ${r0(e.p)} · Sz ${r0(e.c)} · Zs ${r0(e.f)}</small></button><span class="kc">${fmt(e.kcal)}</span></li>`).join('')}</ul>` : `<p class="empty">${id === 'nasi' ? 'Egy kis nasi belefér? A boldogság is számít.' : 'Még üres – koppints a + gombra.'}</p>`}</div>`; }).join('')}
-    <div class="card"><div class="ch"><span class="mi" style="background:#4fa8ff22;color:#4fa8ff">${ic('drop')}</span><h2>Víz</h2><span class="k">${fmt1(d.water / 1000)} / ${fmt1(S.profile.water / 1000)} l</span></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('drop')}</span><h2>Víz</h2><span class="k">${fmt1(d.water / 1000)} / ${fmt1(S.profile.water / 1000)} l</span></div>
       <div class="glasses">${Array.from({ length: Math.max(8, Math.ceil(S.profile.water / 250)) }, (_, i) => `<button class="glass ${i < Math.round(d.water / 250) ? 'on' : ''}" data-a="glass" data-i="${i}" aria-label="${(i + 1) * 2.5} dl"><i></i></button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">Koppints egy pohárra – 2,5 dl-enként számol.</p></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#ff7a5922;color:#ff7a59">${ic('flame')}</span><h2>Mozgás</h2><span class="k">${fmt(t.burned)} kcal</span><button class="plus" data-a="activity" aria-label="Mozgás hozzáadása" style="background:var(--coral)">+</button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span><h2>Mozgás</h2><span class="k">${fmt(t.burned)} kcal</span><button class="plus" data-a="activity" aria-label="Mozgás hozzáadása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       ${d.burn.length ? `<ul class="items">${d.burn.map(b => `<li><span class="thumb" style="color:var(--coral)">${ic(b.session ? 'dumbbell' : 'flame', 'width="20"')}</span><span class="nm" style="padding-top:8px">${esc(b.name)}<small>${fmt(b.min)} perc</small></span><span class="kc">${fmt(b.kcal)}</span><button class="x" data-a="delBurn" data-id="${b.id}" aria-label="Törlés">×</button></li>`).join('')}</ul>` : `<p class="empty">Séta, edzés, tánc a konyhában – minden számít.</p>`}
       ${S.profile.addBurn ? '' : '<p class="note">Az égetett kalória most nem növeli a napi keretet (Én → beállítások).</p>'}</div>
-    <div><p class="sec" style="padding-left:4px">Ötletek mára</p><div class="scroller">${D.recipes.map((r, i) => `<button class="rcard" data-a="recipe" data-i="${i}" style="background:linear-gradient(150deg,${['#e0457b', '#ff7a59', '#18a999', '#f2a516', '#6c8cff'][i % 5]},${['#ff8a8a', '#ffb38a', '#5fd3b3', '#ffd06e', '#9fb4ff'][i % 5]})"><small>${esc(r.tag)} · ${esc(r.time)}</small><h3>${esc(r.name)}</h3><small>${fmt(r.kcal)} kcal · ${r.p} g fehérje</small></button>`).join('')}</div></div>
+    <div><p class="sec" style="padding-left:4px">Ötletek mára</p><div class="scroller">${D.recipes.map((r, i) => `<button class="rcard" data-a="recipe" data-i="${i}" style="background:linear-gradient(150deg,${['#5a1830', '#8a4a37', '#36604c', '#8a683d', '#41587f'][i % 5]},${['#8a2c4b', '#b06a52', '#55826b', '#b08a58', '#5f7aa6'][i % 5]})"><small>${esc(r.tag)} · ${esc(r.time)}</small><h3>${esc(r.name)}</h3><small>${fmt(r.kcal)} kcal · ${r.p} g fehérje</small></button>`).join('')}</div></div>
   </div>`;
   requestAnimationFrame(() => { const a = $('#arc'); if (!a) return; a.setAttribute('stroke-dasharray', `${frac * C} 999`); animNum($('#num'), lastNum, Math.abs(left)); lastFrac = frac; lastNum = Math.abs(left); });
 }
+/* ---------- daily note, mood, inbox ---------- */
+function dailyMsg(k) { const n = Math.floor(parseKey(k).getTime() / 864e5), L = D.msg.daily || D.msg.cheers; return L[((n * 37) % L.length + L.length) % L.length]; }
+function dailyCard(d) {
+  if (!D.msg.moods) return '';
+  const reply = d.mood ? D.msg.moodReply[d.mood][d.moodR || 0] : '';
+  return `<div class="card daily"><span class="lbl">A nap üzenete · ${parseKey(sel).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}</span>
+    <q>${esc(dailyMsg(sel))}</q>
+    <div class="moods" role="group" aria-label="Hogy vagy ma?">${D.msg.moods.map(([id, n]) => `<button data-a="mood" data-m="${id}" class="${d.mood === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="note" style="margin:10px 0 0">${reply ? esc(reply) : 'Hogy vagy ma? Koppints, ha van kedved.'}</p></div>`;
+}
+function inboxCard() {
+  const m = S.inbox.find(x => !x.read); if (!m) return '';
+  return `<div class="card inbox"><span class="lbl">${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px"')} Neked szól · ${new Date(m.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+    ${m.title ? `<p style="margin:6px 0 0;font-weight:700">${esc(m.title)}</p>` : ''}<q>${esc(m.body)}</q>
+    <button class="btn" data-a="readMsg" data-id="${esc(m.id)}" style="background:rgba(255,255,255,.14);color:#fff;min-height:40px;margin-top:6px">Elolvastam ${ic('heart', 'width="16"')}</button></div>`;
+}
+
+/* ---------- push (OneSignal) ---------- */
+const PUSH_ID = String((window.APPCONFIG || {}).oneSignalAppId || '').trim();
+let OS = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function pushState() {
+  if (!PUSH_ID) return 'off';
+  if (isIOS() && !isStandalone()) return 'install';
+  if (!('Notification' in window)) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  if (Notification.permission === 'granted' && OS && OS.User.PushSubscription.optedIn !== false) return 'on';
+  return 'ask';
+}
+function pushPrompt() {
+  if (S.pushAsked || pushState() !== 'ask' || sel !== todayKey()) return '';
+  return `<div class="card reco"><span class="mi">${ic('bell')}</span><div style="flex:1"><p><b>Kérsz üzeneteket?</b> Kapcsold be az értesítéseket, és néha érkezik majd egy kedves üzenet – akkor is, ha az app zárva van.</p>
+    <div class="row" style="margin-top:8px"><button class="link" data-a="pushOn">Bekapcsolom →</button><button class="note" data-a="pushLater" style="margin-left:auto">Később</button></div></div></div>`;
+}
+function keepMsg(n) {
+  if (!n || !(n.body || n.title)) return;
+  const id = String(n.notificationId || n.id || uid());
+  if (S.inbox.some(m => m.id === id)) return;
+  S.inbox.unshift({ id, t: Date.now(), title: String(n.title || '').slice(0, 120), body: String(n.body || '').slice(0, 1000), read: false });
+  S.inbox = S.inbox.slice(0, 200); save(); if (cur === 'ma') renderToday();
+}
+function initPush() {
+  if (!PUSH_ID) return;
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async OneSignal => {
+    const base = location.pathname.replace(/[^/]*$/, '');
+    try {
+      await OneSignal.init({ appId: PUSH_ID, serviceWorkerPath: base.slice(1) + 'sw.js', serviceWorkerParam: { scope: base }, allowLocalhostAsSecureOrigin: true });
+      OS = OneSignal;
+      OneSignal.Notifications.addEventListener('click', e => keepMsg(e.notification));
+      OneSignal.Notifications.addEventListener('foregroundWillDisplay', e => keepMsg(e.notification));
+      OneSignal.Notifications.addEventListener('permissionChange', () => { if (cur === 'en') renderMe(); if (cur === 'ma') renderToday(); });
+      if (cur === 'en') renderMe();
+    } catch (e) { console.warn('push init', e); }
+  });
+  loadScript('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js').catch(() => {});
+}
+async function pushOn() {
+  const st = pushState();
+  if (st === 'install') { toast('Előbb add hozzá a főképernyőhöz (Megosztás → Főképernyőhöz adás), és onnan nyisd meg.'); return; }
+  if (st === 'denied') { toast('Az értesítések tiltva vannak – a Beállítások → Értesítések alatt engedélyezheted.'); return; }
+  if (!OS) { toast('Még töltődik, próbáld újra pár másodperc múlva.'); return; }
+  try { await OS.Notifications.requestPermission(); if (OS.User.PushSubscription.optedIn === false) await OS.User.PushSubscription.optIn(); } catch (e) {}
+  S.pushAsked = true; save(); refresh();
+  if (Notification.permission === 'granted') { confetti(); toast('Értesítések bekapcsolva. Figyeld a telefonod!'); }
+}
+
+/* ---------- progress photos (IndexedDB, never leave the phone) ---------- */
+const PDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('niki-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const run = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction('photos', mode), req = fn(t.objectStore('photos')); t.oncomplete = () => ok(req && req.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); };
+  return { all: () => run('readonly', s => s.getAll()), put: p => run('readwrite', s => s.put(p)), del: id => run('readwrite', s => s.delete(id)), clear: () => run('readwrite', s => s.clear()) };
+})();
+let photos = [], photoUrls = {};
+async function loadPhotos() {
+  try { photos = (await PDB.all() || []).sort((a, b) => (b.d + b.t) < (a.d + a.t) ? -1 : 1); } catch (e) { photos = []; }
+  if (cur === 'haladas') renderProgress();
+}
+const purl = (p, big) => { const k = p.id + (big ? 'b' : 's'); return photoUrls[k] || (photoUrls[k] = URL.createObjectURL(big ? p.blob : p.thumb)); };
+async function shrink(file, max, q) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  } finally { URL.revokeObjectURL(url); }
+}
+const POSES = ['Elöl', 'Oldalt', 'Hátul'];
+const kgOn = d => { let w = null; for (const x of S.weights) if (x.d <= d) w = x.kg; return w; };
+async function addPhoto(file) {
+  if (!file) return;
+  toast('Fotó feldolgozása…');
+  let blob, thumb;
+  try { blob = await shrink(file, 1600, .85); thumb = await shrink(file, 420, .8); } catch (e) { toast('Ezt a képet nem sikerült beolvasni.'); return; }
+  const prev = URL.createObjectURL(blob); let pose = 'Elöl';
+  sheet(`${head('Új formafotó')}<img class="pbig" src="${prev}" alt="Előnézet">
+    <div class="seg" id="pose" style="margin-top:12px">${POSES.map(p => `<button data-p="${p}" class="${p === pose ? 'on' : ''}">${p}</button>`).join('')}</div>
+    <div class="grid2" style="margin-top:12px"><label>Dátum<input type="date" id="phD" value="${todayKey()}" max="${todayKey()}"></label><label>Megjegyzés<input id="phN" maxlength="80" placeholder="pl. 4. hét"></label></div>
+    <button class="btn pri block" style="margin-top:14px" id="phSave">Mentés</button><p class="note">A fotó csak ezen a telefonon tárolódik, sehova nem töltődik fel.</p>`, () => {
+    $('#pose').onclick = e => { const b = e.target.closest('button'); if (!b) return; pose = b.dataset.p; $$('#pose button').forEach(x => x.classList.toggle('on', x === b)); };
+    $('#phSave').onclick = async () => {
+      const p = { id: uid(), d: $('#phD').value || todayKey(), t: Date.now(), pose, note: $('#phN').value.trim(), blob, thumb };
+      try { await PDB.put(p); } catch (e) { toast('Nem sikerült menteni – betelt a tárhely?'); return; }
+      photos.unshift(p); photos.sort((a, b) => (b.d + b.t) < (a.d + a.t) ? -1 : 1);
+      closeSheet(); location.hash = 'haladas'; renderProgress(); toast(photos.length > 1 ? 'Elmentve. Nézd meg az összehasonlítást!' : 'Az első formafotó megvan. Büszke vagyok rád!');
+    };
+  }, () => URL.revokeObjectURL(prev));
+}
+function openPhoto(id) {
+  const p = photos.find(x => x.id === id); if (!p) return; const kg = kgOn(p.d);
+  sheet(`${head(parseKey(p.d).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }))}<img class="pbig" src="${purl(p, true)}" alt="Formafotó">
+    <div class="chips" style="margin-top:12px"><span class="chip">${esc(p.pose)}</span>${kg ? `<span class="chip">${fmt1(kg)} kg</span>` : ''}${p.note ? `<span class="chip">${esc(p.note)}</span>` : ''}</div>
+    ${photos.length > 1 ? `<button class="btn pri block" style="margin-top:14px" data-a="cmpPick" data-id="${p.id}">${ic('compare')} Összehasonlítás egy másikkal</button>` : ''}
+    <button class="btn ghost block" style="margin-top:6px" data-a="delPhoto" data-id="${p.id}">${ic('trash')} Törlés</button>`);
+}
+function cmpPick(id) {
+  sheet(`${head('Mivel hasonlítsuk össze?', '')}<p class="note" style="margin-top:0">Válassz egy másik fotót.</p><div class="pgrid">${photos.filter(x => x.id !== id).map(x => `<button data-a="cmp" data-a1="${id}" data-a2="${x.id}"><img src="${purl(x)}" alt=""><span>${parseKey(x.d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}</span></button>`).join('')}</div>`);
+}
+function openCompare(a, b) {
+  let A = photos.find(x => x.id === a), B = photos.find(x => x.id === b); if (!A || !B) return;
+  if (A.d > B.d) [A, B] = [B, A];
+  const lab = p => parseKey(p.d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }), ka = kgOn(A.d), kb = kgOn(B.d);
+  sheet(`${head('Előtte – most')}<div class="cmp" id="cmp"><img src="${purl(B, true)}" alt="Most"><img class="top" id="cmpTop" src="${purl(A, true)}" alt="Előtte"><div class="bar" id="cmpBar"></div><span class="tag" style="left:10px">${lab(A)}</span><span class="tag" style="right:10px">${lab(B)}</span></div>
+    <input type="range" id="cmpR" min="0" max="100" value="50" aria-label="Összehasonlító csúszka" style="width:100%;margin-top:12px">
+    ${ka && kb ? `<p style="text-align:center;margin:8px 0 0;font-family:Fraunces,serif;font-size:20px">${fmt1(ka)} kg → ${fmt1(kb)} kg <span class="note">(${kb - ka > 0 ? '+' : ''}${fmt1(kb - ka)} kg)</span></p>` : ''}
+    <p class="note" style="text-align:center">${Math.round((parseKey(B.d) - parseKey(A.d)) / 864e5)} nap különbség. Húzd a képen vagy a csúszkán.</p>`, () => {
+    const set = v => { v = Math.max(0, Math.min(100, v)); $('#cmpTop').style.clipPath = `inset(0 ${100 - v}% 0 0)`; $('#cmpBar').style.left = v + '%'; $('#cmpR').value = v; };
+    $('#cmpR').oninput = e => set(+e.target.value);
+    const box = $('#cmp'), mv = e => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
+    box.onpointerdown = e => { box.setPointerCapture(e.pointerId); mv(e); box.onpointermove = mv; };
+    box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; };
+  });
+}
+function photoCard() {
+  return `<div class="card"><div class="ch"><span class="mi">${ic('camera')}</span><h2>Formafotók</h2><label class="plus" aria-label="Fotó hozzáadása" style="cursor:pointer">${ic('camera', 'width="19"')}<input type="file" accept="image/*" id="phIn" hidden></label></div>
+    ${photos.length ? `<div class="pgrid">${photos.slice(0, 12).map(p => `<button data-a="photo" data-id="${p.id}"><img src="${purl(p)}" alt="Formafotó ${esc(p.d)}" loading="lazy"><span>${parseKey(p.d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}</span></button>`).join('')}</div>
+      ${photos.length > 12 ? `<p class="note">+${photos.length - 12} régebbi fotó</p>` : ''}
+      ${photos.length > 1 ? `<button class="btn block" style="margin-top:12px" data-a="cmp" data-a1="${photos[photos.length - 1].id}" data-a2="${photos[0].id}">${ic('compare')} Első és legutóbbi összehasonlítása</button>` : ''}`
+      : `<p class="empty">Egy fotó havonta, ugyanott, ugyanabban a fényben – a tükör néha becsap, a fotók nem.</p>`}
+    <p class="note" style="margin:10px 0 0">A fotók csak ezen a telefonon vannak, sehova nem töltődnek fel.</p></div>`;
+}
+
 function thumb(f) {
   const ini = esc((f.name || '?').trim().charAt(0).toUpperCase());
   if (f.img) return `<span class="thumb" style="position:relative">${ini}<img src="${esc(f.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff"></span>`;
@@ -246,7 +396,7 @@ function sheet(html, mount, onClose) {
   onSheetClose = onClose || null; if (mount) mount(s);
 }
 function closeSheet() {
-  stopScanner(); $('#sheetWrap').classList.remove('on'); document.body.style.overflow = '';
+  stopScanner(); $('#sheetWrap').classList.remove('on'); $('#sheet').innerHTML = ''; document.body.style.overflow = $('#session').classList.contains('on') ? 'hidden' : '';
   if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); }
 }
 $('#sheetWrap').addEventListener('click', e => { if (e.target.id === 'sheetWrap') closeSheet(); });
@@ -258,10 +408,10 @@ function quickAdd() {
   sheet(`${head('Mit rögzítünk?')}
     <div class="qa">${MEALS.map(([id, n, icon, col]) => `<button data-a="food" data-m="${id}"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span>${n}</button>`).join('')}
       <button data-a="scan"><span class="mi" style="background:#2b162211;color:var(--ink)">${ic('scan')}</span>Vonalkód</button>
-      <button data-a="water1"><span class="mi" style="background:#4fa8ff22;color:#4fa8ff">${ic('drop')}</span>+1 pohár víz</button>
-      <button data-a="activity"><span class="mi" style="background:#ff7a5922;color:#ff7a59">${ic('flame')}</span>Mozgás</button>
-      <button data-a="weighIn"><span class="mi" style="background:#18a99922;color:#18a999">${ic('scale')}</span>Súly</button>
-      <button data-a="goTrain"><span class="mi" style="background:#e0457b22;color:#e0457b">${ic('dumbbell')}</span>Edzés</button></div>`,
+      <button data-a="water1"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('drop')}</span>+1 pohár víz</button>
+      <button data-a="activity"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span>Mozgás</button>
+      <button data-a="weighIn"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span>Súly</button>
+      <button data-a="goTrain"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('dumbbell')}</span>Edzés</button></div>`,
     null, () => $('#fab').classList.remove('open'));
 }
 
@@ -438,7 +588,7 @@ function pUpd(setInput) {
   $('#pchips').innerHTML = chips.map(([g, l]) => `<button class="chip ${Math.abs(g - px.g) < .5 ? 'on' : ''}" data-a="pset" data-g="${g}">${l}</button>`).join('');
   $('#pk').textContent = fmt(kcal);
   const e = [P * 4, Cc * 4, Fz * 9], tot = e.reduce((a, b) => a + b, 0) || 1, C = 2 * Math.PI * 44; let off = 0;
-  $('#pdon').innerHTML = `<circle cx="55" cy="55" r="44" fill="none" stroke="var(--line)" stroke-width="12"/>` + e.map((v, i) => { const len = v / tot * C, s = `<circle cx="55" cy="55" r="44" fill="none" stroke="${['var(--P)', 'var(--C)', 'var(--F)'][i]}" stroke-width="12" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return v > 0 ? s : ''; }).join('');
+  $('#pdon').innerHTML = `<circle cx="55" cy="55" r="44" fill="none" stroke="var(--line)" stroke-width="12"/>` + e.map((v, i) => { const len = v / tot * C, s = `<circle cx="55" cy="55" r="44" fill="none" style="stroke:${['var(--P)', 'var(--C)', 'var(--F)'][i]}" stroke-width="12" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return v > 0 ? s : ''; }).join('');
   $('#pm').innerHTML = [['Fehérje', P, 'P'], ['Szénhidrát', Cc, 'C'], ['Zsír', Fz, 'F']].map(([n, v, c]) => `<div><i style="background:var(--${c})"></i>${n}<b>${fmt1(v)} g</b></div>`).join('');
   $('#psave').textContent = px.e ? 'Módosítás mentése' : `Hozzáadás – ${mealName(px.meal).toLowerCase()}`;
 }
@@ -513,16 +663,16 @@ function renderTrain() {
     ${A ? `<button class="card" data-a="resume" style="text-align:left;background:linear-gradient(135deg,var(--rose),var(--coral));color:#fff;border:0"><div class="ch"><span class="mi" style="background:rgba(255,255,255,.2)">${ic('play')}</span><div style="flex:1"><b style="font-size:18px">${esc(A.name)}</b><br><small>Folyamatban · ${Math.floor((Date.now() - A.start) / 60000)} perce – folytatod?</small></div>${ic('right', 'width="22"')}</div></button>` : ''}
     <div class="stats3"><div class="stat"><b>${wk.length}</b><span>edzés a héten</span></div><div class="stat"><b>${fmt(wk.reduce((a, s) => a + s.min, 0))}</b><span>perc a héten</span></div><div class="stat"><b>${S.sessions.length}</b><span>edzés összesen</span></div></div>
     <div><p class="sec" style="padding-left:4px">Edzéstervek</p><div class="scroller">${D.plans.map(p => `<button class="pcard" data-a="plan" data-id="${p.id}" style="background:linear-gradient(150deg,${p.color},${p.color}bb)"><small style="font-weight:800;opacity:.9">${esc(p.level)}</small><h3>${esc(p.name)}</h3><p style="margin:0;font-size:13.5px;opacity:.92">${esc(p.desc.split('.')[0])}.</p><div class="tags"><span>${esc(p.days)}</span><span>${esc(p.dur)}</span></div></button>`).join('')}</div></div>
-    <div class="grid2"><button class="card" data-a="freeStart" style="text-align:left"><span class="mi" style="background:#e0457b22;color:#e0457b">${ic('dumbbell')}</span><b style="display:block;margin-top:8px">Saját edzés</b><small class="note">Te válogatod a gyakorlatokat</small></button>
-      <button class="card" data-a="activity" style="text-align:left"><span class="mi" style="background:#ff7a5922;color:#ff7a59">${ic('flame')}</span><b style="display:block;margin-top:8px">Kardió, séta</b><small class="note">Gyors rögzítés percre</small></button></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#18a99922;color:#18a999">${ic('book')}</span><h2>Gyakorlattár</h2><span class="k">${D.exercises.length} gyakorlat</span></div>
+    <div class="grid2"><button class="card" data-a="freeStart" style="text-align:left"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('dumbbell')}</span><b style="display:block;margin-top:8px">Saját edzés</b><small class="note">Te válogatod a gyakorlatokat</small></button>
+      <button class="card" data-a="activity" style="text-align:left"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span><b style="display:block;margin-top:8px">Kardió, séta</b><small class="note">Gyors rögzítés percre</small></button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('book')}</span><h2>Gyakorlattár</h2><span class="k">${D.exercises.length} gyakorlat</span></div>
       <div class="scroller" style="padding-top:12px;padding-bottom:4px">${['Mind'].concat(D.groups).map(g => `<button class="chip ${g === exFilter ? 'on' : ''}" data-a="exf" data-g="${esc(g)}" style="flex:none">${esc(g)}</button>`).join('')}</div>
       <ul class="rows">${list.map(e => `<li><button data-a="ex" data-id="${e.id}">${exIco(e)}<span class="t">${esc(e.name)}<small>${esc(e.group)} · ${esc(e.equip)}</small></span>${ic('right', 'width="18" style="color:var(--mut)"')}</button></li>`).join('')}</ul></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#f2a51622;color:#f2a516">${ic('trophy')}</span><h2>Előzmények</h2></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#c99a5c22;color:#c99a5c">${ic('trophy')}</span><h2>Előzmények</h2></div>
       ${S.sessions.length ? `<ul class="rows">${S.sessions.slice().reverse().slice(0, 12).map(s => `<li><button data-a="sess" data-id="${s.id}"><span class="t">${esc(s.name)}<small>${new Date(s.start).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' })} · ${fmt(s.min)} perc · ${s.sets} sorozat</small></span><span class="r">${fmt(s.kcal)}<small>kcal</small></span></button></li>`).join('')}</ul>` : `<p class="empty">Az első edzés mindig a legnehezebb – utána már csak a büszkeség marad.</p>`}</div>
   </div>`;
 }
-const exIco = e => `<span class="exico" style="background:${GCOL[e.group] || '#e0457b'}">${esc(e.group.replace(/,.*/, '').slice(0, 3))}</span>`;
+const exIco = e => `<span class="exico" style="background:${GCOL[e.group] || '#9b3553'}">${esc(e.group.replace(/,.*/, '').slice(0, 3))}</span>`;
 function openPlan(id) {
   const p = D.plans.find(x => x.id === id);
   sheet(`${head(esc(p.name))}<div class="card" style="background:linear-gradient(150deg,${p.color},${p.color}bb);color:#fff;border:0"><p style="margin:0">${esc(p.desc)}</p><div class="chips" style="margin-top:10px">${[p.level, p.days, p.dur].map(x => `<span class="chip" style="background:rgba(255,255,255,.22);color:#fff;min-height:28px">${esc(x)}</span>`).join('')}</div></div>
@@ -647,21 +797,23 @@ function renderProgress() {
   const weeks = Array.from({ length: 8 }, (_, i) => { const ws = addDays(weekStart(), -7 * (7 - i)), we = addDays(ws, 7); return { ws, n: S.sessions.filter(s => { const k = keyOf(new Date(s.start)); return k >= ws && k < we; }).length }; });
   const wmx = Math.max(3, ...weeks.map(w => w.n)), B = badges();
   $('#view').innerHTML = `<div class="ptitle"><h1>Haladás</h1>${mascot('happy', 'style="width:56px;height:56px"')}</div><div class="pad">
-    <div class="card"><div class="ch"><span class="mi" style="background:#18a99922;color:#18a999">${ic('scale')}</span><h2>Testsúly</h2><button class="plus" data-a="weighIn" style="background:var(--mint)" aria-label="Súly rögzítése">+</button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span><h2>Testsúly</h2><button class="plus" data-a="weighIn" aria-label="Súly rögzítése"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="row" style="margin-top:10px;align-items:baseline"><span class="disp" style="font-size:44px">${fmt1(curW)}</span><span class="note">kg</span><span style="margin-left:auto;font-weight:800;color:${curW <= startW ? 'var(--mint)' : 'var(--coral)'}">${W.length > 1 ? (curW - startW > 0 ? '+' : '') + fmt1(curW - startW) + ' kg' : ''}</span></div>
-      ${tw ? `<div class="mbar" style="background:var(--card2);height:10px"><i style="width:${done * 100}%;background:linear-gradient(90deg,var(--mint),#5fd3b3)"></i></div><p class="note" style="margin:6px 0 0">${Math.abs(curW - tw) < .15 ? 'Célba értél! Ünneplés kötelező.' : `Cél: ${fmt1(tw)} kg · még ${fmt1(Math.abs(curW - tw))} kg`}</p>` : ''}
+      ${tw ? `<div class="mbar" style="background:var(--card2);height:10px"><i style="width:${done * 100}%;background:linear-gradient(90deg,var(--mint),#84ae97)"></i></div><p class="note" style="margin:6px 0 0">${Math.abs(curW - tw) < .15 ? 'Célba értél! Ünneplés kötelező.' : `Cél: ${fmt1(tw)} kg · még ${fmt1(Math.abs(curW - tw))} kg`}</p>` : ''}
       <div class="fig" style="margin-top:12px"><svg id="wch"></svg></div></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#e0457b22;color:#e0457b">${ic('flame')}</span><h2>Kalória</h2><div class="seg" style="padding:3px"><button data-a="statN" data-n="7" class="${statN === 7 ? 'on' : ''}" style="min-height:32px;padding:0 10px">7 nap</button><button data-a="statN" data-n="30" class="${statN === 30 ? 'on' : ''}" style="min-height:32px;padding:0 10px">30 nap</button></div></div>
+    ${photoCard()}
+    <div class="card"><div class="ch"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('flame')}</span><h2>Kalória</h2><div class="seg" style="padding:3px"><button data-a="statN" data-n="7" class="${statN === 7 ? 'on' : ''}" style="min-height:32px;padding:0 10px">7 nap</button><button data-a="statN" data-n="30" class="${statN === 30 ? 'on' : ''}" style="min-height:32px;padding:0 10px">30 nap</button></div></div>
       <div class="bars">${rows.map((r, i) => `<div class="b ${!r.logged ? 'none' : r.kcal > r.budget ? 'over' : ''}" title="${esc(r.k)}: ${fmt(r.kcal)} kcal"><i style="height:${r.logged ? r.kcal / mx * 100 : 1.5}%"></i><span>${statN === 7 ? ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'][(parseKey(r.k).getDay() + 6) % 7] : (i % 5 === 0 || i === rows.length - 1 ? parseKey(r.k).getDate() : '')}</span></div>`).join('')}<div class="goal-line" style="bottom:calc(20px + ${t.budget / mx} * (100% - 20px))"><em>cél ${fmt(t.goal)}</em></div></div>
       <div class="stats3" style="margin-top:14px"><div class="stat"><b>${L.length ? fmt(avg('kcal')) : '–'}</b><span>átlag kcal/nap</span></div><div class="stat"><b>${L.filter(r => r.kcal <= r.budget).length}/${L.length}</b><span>nap célon belül</span></div><div class="stat"><b>${L.length ? r0(avg('p')) + ' g' : '–'}</b><span>átlag fehérje</span></div></div>
       ${L.length ? (() => { const e = { p: avg('p') * 4, c: avg('c') * 4, f: avg('f') * 9 }, et = e.p + e.c + e.f || 1; return `<p class="sec">Makró-eloszlás (cél: ${S.profile.sp}/${S.profile.sc}/${S.profile.sf}%)</p><div style="display:flex;height:14px;border-radius:8px;overflow:hidden">${['p', 'c', 'f'].map(k => `<i style="width:${e[k] / et * 100}%;background:var(--${k.toUpperCase()})"></i>`).join('')}</div><div class="row note" style="margin-top:6px;justify-content:space-between"><span>Fehérje ${r0(e.p / et * 100)}%</span><span>Szénhidrát ${r0(e.c / et * 100)}%</span><span>Zsír ${r0(e.f / et * 100)}%</span></div>`; })() : ''}</div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#6c8cff22;color:#6c8cff">${ic('dumbbell')}</span><h2>Edzések hetente</h2></div>
-      <div class="bars" style="height:120px">${weeks.map(w => `<div class="b ${w.n ? '' : 'none'}"><i style="height:${w.n ? w.n / wmx * 100 : 2}%;background:linear-gradient(180deg,#9fb4ff,var(--F))"></i><span>${parseKey(w.ws).getMonth() + 1}.${parseKey(w.ws).getDate()}.</span></div>`).join('')}</div></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#f2a51622;color:#f2a516">${ic('trophy')}</span><h2>Kitüntetések</h2><span class="k">${B.filter(b => b[2]).length}/${B.length}</span></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('dumbbell')}</span><h2>Edzések hetente</h2></div>
+      <div class="bars" style="height:120px">${weeks.map(w => `<div class="b ${w.n ? '' : 'none'}"><i style="height:${w.n ? w.n / wmx * 100 : 2}%;background:linear-gradient(180deg,#93afd6,var(--F))"></i><span>${parseKey(w.ws).getMonth() + 1}.${parseKey(w.ws).getDate()}.</span></div>`).join('')}</div></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#c99a5c22;color:#c99a5c">${ic('trophy')}</span><h2>Kitüntetések</h2><span class="k">${B.filter(b => b[2]).length}/${B.length}</span></div>
       <div class="badges" style="margin-top:12px">${B.map(([n, icon, got]) => `<div class="badge ${got ? 'got' : ''}"><div class="bi">${ic(icon)}</div>${esc(n)}</div>`).join('')}</div></div>
     ${W.length ? `<div class="card"><div class="ch"><h2>Mérések</h2></div><ul class="items">${W.slice().reverse().slice(0, 12).map(w => `<li><span class="nm" style="padding-top:8px">${parseKey(w.d).toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' })}</span><span class="kc">${fmt1(w.kg)} kg</span><button class="x" data-a="delW" data-d="${w.d}" aria-label="Törlés">×</button></li>`).join('')}</ul></div>` : ''}
   </div>`;
   drawWeight();
+  const pi = $('#phIn'); if (pi) pi.onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
 }
 const wro = new ResizeObserver(() => drawWeight());
 function drawWeight() {
@@ -672,13 +824,13 @@ function drawWeight() {
   const t0 = parseKey(L[0].d).getTime(), t1 = parseKey(L[L.length - 1].d).getTime() || t0 + 1;
   const X = d => pl + (parseKey(d).getTime() - t0) / Math.max(1, t1 - t0) * (W - pl - pr), Y = k => pt + (mx - k) * (H - pt - pb) / (mx - mn);
   const pts = L.map(w => `${X(w.d).toFixed(1)},${Y(w.kg).toFixed(1)}`), tw = +S.profile.targetW;
-  s.innerHTML = `<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18a999" stop-opacity=".35"/><stop offset="1" stop-color="#18a999" stop-opacity="0"/></linearGradient></defs>
+  s.innerHTML = `<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f8f77" stop-opacity=".35"/><stop offset="1" stop-color="#5f8f77" stop-opacity="0"/></linearGradient></defs>
     <g font-size="11" fill="currentColor" opacity=".55">${[mx - .6, (mx + mn) / 2, mn + .6].map(k => `<text x="${pl - 6}" y="${Y(k) + 4}" text-anchor="end">${fmt1(k)}</text>`).join('')}
     <text x="${pl}" y="${H - 5}">${parseKey(L[0].d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${parseKey(L[L.length - 1].d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}</text></g>
-    ${tw ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(tw)}" y2="${Y(tw)}" stroke="#e0457b" stroke-dasharray="5 5" opacity=".6"/><text x="${W - pr}" y="${Y(tw) - 5}" text-anchor="end" font-size="11" fill="#e0457b" font-weight="700">cél</text>` : ''}
+    ${tw ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(tw)}" y2="${Y(tw)}" stroke="#9b3553" stroke-dasharray="5 5" opacity=".6"/><text x="${W - pr}" y="${Y(tw) - 5}" text-anchor="end" font-size="11" fill="#9b3553" font-weight="700">cél</text>` : ''}
     <path d="M${pts[0]} L${pts.join(' L')} L${X(L[L.length - 1].d)},${H - pb} L${pl},${H - pb}Z" fill="url(#wg)"/>
-    <polyline points="${pts.join(' ')}" fill="none" stroke="#18a999" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    ${W > 360 || L.length < 20 ? L.map(w => `<circle cx="${X(w.d)}" cy="${Y(w.kg)}" r="3.5" fill="#fff" stroke="#18a999" stroke-width="2"/>`).join('') : ''}`;
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#5f8f77" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${W > 360 || L.length < 20 ? L.map(w => `<circle cx="${X(w.d)}" cy="${Y(w.kg)}" r="3.5" fill="#fff" stroke="#5f8f77" stroke-width="2"/>`).join('') : ''}`;
 }
 
 /* ---------- ME ---------- */
@@ -703,8 +855,11 @@ function renderMe() {
       <label>Saját kcal-cél<input name="kcalOverride" type="number" inputmode="numeric" step="10" value="${p.kcalOverride || ''}" placeholder="automatikus"></label>
       <label style="grid-column:1/-1;display:flex;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" name="addBurn" ${p.addBurn ? 'checked' : ''} style="width:24px;min-height:24px;accent-color:var(--rose)"> A mozgással égetett kalória növelje a napi keretet</label>
     </form><p class="note" id="pnote">${+p.sp + +p.sc + +p.sf === 100 ? 'Minden módosítás azonnal mentődik.' : 'A makró-százalékok összege legyen 100.'}</p></div>
-    <div class="card"><div class="ch"><h2>Biztonsági mentés</h2></div><p class="note">Minden adat csak ezen a telefonon tárolódik. Havonta egyszer érdemes elmenteni egy fájlba (pl. iCloud Drive-ra).</p>
-      <div class="row"><button class="btn pri" data-a="export">Mentés fájlba</button><label class="btn" style="color:var(--ink);font-size:16px">Visszatöltés<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>
+    ${PUSH_ID || S.inbox.length ? `<div class="card"><div class="ch"><span class="mi">${ic('bell')}</span><h2>Üzenetek</h2></div>
+      ${PUSH_ID ? (() => { const st = pushState(); return `<p class="note">${{ on: 'Értesítések bekapcsolva – az üzenetek akkor is megérkeznek, ha az app zárva van.', ask: 'Kapcsold be, és értesítésként kapod a kedves üzeneteket.', install: 'Az értesítésekhez előbb add hozzá az appot a főképernyőhöz (Safari: Megosztás → Főképernyőhöz adás), és onnan nyisd meg.', denied: 'Az értesítések tiltva vannak. iPhone: Beállítások → Értesítések → Niki napja.', unsupported: 'Ez a böngésző nem támogatja az értesítéseket.' }[st] || ''}</p>${st === 'ask' ? '<button class="btn pri" data-a="pushOn">Értesítések bekapcsolása</button>' : ''}`; })() : ''}
+      ${S.inbox.length ? `<ul class="items">${S.inbox.slice(0, 20).map(m => `<li><span class="nm" style="padding:6px 0">${m.title ? `<b>${esc(m.title)}</b><br>` : ''}${esc(m.body)}<small>${new Date(m.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></span></li>`).join('')}</ul>` : ''}</div>` : ''}
+    <div class="card"><div class="ch"><h2>Biztonsági mentés</h2></div><p class="note">Minden adat csak ezen a telefonon tárolódik. Havonta egyszer érdemes elmenteni egy fájlba (pl. iCloud Drive-ra). A fotókkal együtt nagyobb lesz a fájl.</p>
+      <div class="row"><button class="btn pri" data-a="export">Mentés fájlba</button><button class="btn" data-a="exportP">Mentés fotókkal</button><label class="btn" style="color:var(--ink);font-size:16px">Visszatöltés<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>
     <div class="card" style="text-align:center">${mascot('happy', 'style="width:70px;height:70px;margin:0 auto"')}<p style="margin:6px 0 0;font-family:Fraunces,serif;font-size:19px">Készült szeretettel, csak neked.</p>
       <p class="note">Barack, a kabala minden nap drukkol. Koppints rá a főoldalon egy viccért.<br>Online termékadatok: <a class="link" href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</p>
       <button class="btn" style="color:var(--rose);background:none;margin-top:4px" data-a="wipe">Minden adat törlése</button></div>
@@ -721,8 +876,15 @@ function renderMe() {
   });
   $('#imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const j = JSON.parse(await f.text()); if (!j || !j.profile || !j.days) throw 0; localStorage.setItem(KEY, JSON.stringify(j)); S = loadState(); save(true); toast('Visszatöltve!'); route(); }
-    catch (err) { toast('Ez nem egy érvényes mentésfájl.'); }
+    try {
+      const j = JSON.parse(await f.text()); if (!j || !j.profile || !j.days) throw 0;
+      const ph = Array.isArray(j.photos) ? j.photos : []; delete j.photos;
+      localStorage.setItem(KEY, JSON.stringify(j)); S = loadState(); save(true);
+      let n = 0;
+      for (const p of ph) { if (!/^data:image\/jpeg;base64,/.test(p.img || '') || !/^data:image\/jpeg;base64,/.test(p.th || '')) continue; const blob = await (await fetch(p.img)).blob(), thumb = await (await fetch(p.th)).blob(); await PDB.put({ id: String(p.id), d: String(p.d), t: +p.t || 0, pose: String(p.pose || ''), note: String(p.note || ''), blob, thumb }); n++; }
+      if (n) await loadPhotos();
+      toast(n ? `Visszatöltve, ${n} fotóval!` : 'Visszatöltve!'); route();
+    } catch (err) { toast('Ez nem egy érvényes mentésfájl.'); }
   };
 }
 
@@ -818,11 +980,11 @@ const A = {
     if (s.done) { const ins = $$('input', tr); ins.forEach(inp => { if (!inp.value && inp.placeholder && inp.placeholder !== '–') { inp.value = inp.placeholder; s[inp.dataset.f] = inp.placeholder; } }); }
     tr.classList.toggle('done', s.done); save();
     const last = i === S.active.items.length - 1 && S.active.items[i].sets.every(x => x.done);
-    if (s.done && !last && it.rest) runTimer(it.rest, say(D.msg.rest), '#ffd1dc', null);
+    if (s.done && !last && it.rest) runTimer(it.rest, say(D.msg.rest), '#f2d6d3', null);
     if (s.done && last) toast('Az utolsó sorozat is kész! Nyomd meg a Befejezést.');
   },
   workT: el => { const i = +el.dataset.i, it = S.active.items[i], sec = +(String(it.target).match(/\d+/) || [30])[0], j = it.sets.findIndex(s => !s.done);
-    runTimer(sec, 'Hajrá! ' + EX[it.ex].name, '#ff7a59', () => { if (j >= 0) { it.sets[j].done = true; it.sets[j].reps = String(sec); save(); renderSession(); if (it.rest && it.sets.some(s => !s.done)) runTimer(it.rest, say(D.msg.rest), '#ffd1dc', null); } }); },
+    runTimer(sec, 'Hajrá! ' + EX[it.ex].name, '#c97b63', () => { if (j >= 0) { it.sets[j].done = true; it.sets[j].reps = String(sec); save(); renderSession(); if (it.rest && it.sets.some(s => !s.done)) runTimer(it.rest, say(D.msg.rest), '#f2d6d3', null); } }); },
   pickEx: () => pickExercise(),
   addToSess: el => { if (!S.active) return; S.active.items.push(mkItem(el.dataset.id, 3, '10', 60)); save(); closeSheet(); renderSession(); toast(`${EX[el.dataset.id].name} hozzáadva.`); if (!$('#session').classList.contains('on')) openSession(); },
   tPlus: () => { if (tm) { tm.end += 15000; tm.total += 15; } },
@@ -834,12 +996,24 @@ const A = {
   delSess: el => { const id = el.dataset.id, i = S.sessions.findIndex(s => s.id === id); if (i < 0) return; const [s] = S.sessions.splice(i, 1); const dk = keyOf(new Date(s.start)), d = day(dk), bi = d.burn.findIndex(b => b.session === id), b = bi >= 0 ? d.burn.splice(bi, 1)[0] : null; save(); closeSheet(); refresh();
     toast('Edzés törölve.', 'Visszavonás', () => { S.sessions.splice(i, 0, s); if (b) day(dk).burn.push(b); save(); refresh(); }); },
   statN: el => { statN = +el.dataset.n; renderProgress(); },
-  export: () => {
-    save(true); const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `niki-napja-mentes-${todayKey()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Mentés elkészült.');
+  export: () => download(S, ''),
+  exportP: async () => {
+    toast('Fotók csomagolása…');
+    const toURL = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+    const ph = []; for (const p of photos) ph.push({ id: p.id, d: p.d, t: p.t, pose: p.pose, note: p.note, img: await toURL(p.blob), th: await toURL(p.thumb) });
+    download(Object.assign({}, S, { photos: ph }), '-fotokkal');
   },
-  wipe: () => sheet(`${head('Minden adat törlése?')}<p>Ez véglegesen töröl minden naplót, edzést és beállítást erről a telefonról. Előtte érdemes egy mentést készíteni.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="wipeYes">Igen, mindent törlök</button>`),
-  wipeYes: () => { localStorage.removeItem(KEY); S = loadState(); closeSheet(); location.hash = 'ma'; onboarding(); },
+  wipe: () => sheet(`${head('Minden adat törlése?')}<p>Ez véglegesen töröl minden naplót, edzést, fotót és beállítást erről a telefonról. Előtte érdemes egy mentést készíteni.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="wipeYes">Igen, mindent törlök</button>`),
+  wipeYes: async () => { localStorage.removeItem(KEY); try { await PDB.clear(); } catch (e) {} photos = []; S = loadState(); closeSheet(); location.hash = 'ma'; onboarding(); },
+  mood: el => { const d = day(), m = el.dataset.m; if (d.mood === m) { delete d.mood; } else { d.mood = m; d.moodR = Math.floor(Math.random() * D.msg.moodReply[m].length); } save(); renderToday(); },
+  readMsg: el => { const m = S.inbox.find(x => x.id === el.dataset.id); if (m) m.read = true; save(); renderToday(); },
+  pushOn: () => pushOn(),
+  pushLater: () => { S.pushAsked = true; save(); renderToday(); },
+  photo: el => openPhoto(el.dataset.id),
+  cmpPick: el => cmpPick(el.dataset.id),
+  cmp: el => openCompare(el.dataset.a1, el.dataset.a2),
+  delPhoto: el => sheet(`${head('Törlöd a fotót?')}<p>A fotó végleg törlődik erről a telefonról.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="delPhotoYes" data-id="${esc(el.dataset.id)}">Igen, törlöm</button>`),
+  delPhotoYes: async el => { const id = el.dataset.id; try { await PDB.del(id); } catch (e) {} photos = photos.filter(p => p.id !== id); closeSheet(); renderProgress(); toast('Fotó törölve.'); },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
@@ -850,7 +1024,14 @@ document.addEventListener('click', e => {
 $('#fab').addEventListener('click', () => { if ($('#sheetWrap').classList.contains('on')) closeSheet(); else quickAdd(); });
 
 /* ---------- init ---------- */
+function download(obj, suffix) {
+  save(true); const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `niki-napja-mentes${suffix}-${todayKey()}.json`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast('Mentés elkészült.');
+}
 route();
+loadPhotos();
+initPush();
 if (!S.profile.onboarded) onboarding();
 if (S.active) toast('Folyamatban van egy edzés.', 'Folytatás', () => openSession());
 // refresh the "today" view when the date changes while the app stays open
