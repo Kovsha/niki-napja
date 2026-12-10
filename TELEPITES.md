@@ -1,50 +1,69 @@
-# Niki napja – telepítés iPhone-ra
+# Niki napja – telepítés és folytatás
 
-Az app egy telepíthető web-app (PWA). Ahhoz, hogy Niki telefonján működjön (kamera, offline mód,
-kezdőképernyő-ikon), **HTTPS-címen** kell elérhetőnek lennie. A legegyszerűbb ingyenes megoldás
-a GitHub Pages: nem kell hozzá programozni, minden böngészőből megy.
+**Élő cím:** https://kovsha.github.io/niki-napja/
+**Kód (GitHub):** https://github.com/Kovsha/niki-napja
 
-## 1. Feltöltés GitHub Pages-re (egyszer, kb. 10 perc)
+## Telepítés Niki iPhone-jára
 
-1. Regisztrálj vagy lépj be: https://github.com
-2. Jobb felül **+ → New repository**. Név pl. `niki-napja`, legyen **Public**, majd **Create repository**.
-3. A következő oldalon kattints az **uploading an existing file** linkre.
-4. Húzd be a `niki-app` mappa **tartalmát** (nem magát a mappát):
-   `index.html`, `app.js`, `app.css`, `data.js`, `sw.js`, `manifest.webmanifest` és az `icons` mappát.
-5. Alul **Commit changes**.
-6. **Settings → Pages**: a *Branch* legyen `main` és `/ (root)`, majd **Save**.
-7. 1–2 perc múlva megjelenik a cím, pl. `https://felhasznalonev.github.io/niki-napja/`.
-
-> Ha nem szeretnéd, hogy a cím nyilvánosan kereshető legyen: a GitHub Pages nyilvános,
-> de a címet csak az találja meg, akinek elküldöd. Személyes adat nincs a fájlokban –
-> Niki adatai csak a saját telefonján tárolódnak.
-
-## 2. Telepítés Niki iPhone-jára
-
-1. Nyisd meg a címet **Safariban** (fontos: Safari, nem Chrome).
-2. Alul a **Megosztás** gomb (négyzet felfelé nyíllal) → **Főképernyőhöz adás**.
-3. Megjelenik a barackos ikon. Innen indítva teljes képernyős appként fut.
+1. Nyisd meg a fenti címet **Safariban** (fontos: Safari, nem Chrome).
+2. Alul a **Megosztás** gomb (négyzet felfelé nyíllal) → **Főképernyőhöz adás** → **Hozzáadás**.
+3. Megjelenik a barackos ikon. Innen indítva teljes képernyős appként fut, offline is.
 4. Első vonalkód-beolvasáskor engedélyezni kell a kamerát.
 
-## Frissítés később
+## Folytatás az otthoni gépen (egyszer kell beállítani)
 
-Töltsd fel újra a módosított fájlokat ugyanoda (Add file → Upload files). Ha az `app.js`
-vagy más fájl változik, a `sw.js` első soraiban a `VERSION` értékét is emeld meg
-(pl. `niki-v2`), így a telefon biztosan letölti az új verziót. Az app a következő
-megnyitásnál frissül (néha kétszer kell megnyitni).
+PowerShellben, egymás után:
+
+```powershell
+winget install --id Git.Git -e --source winget
+```
+
+```powershell
+winget install --id GitHub.cli -e --source winget
+```
+
+Zárd be és nyisd meg újra a PowerShellt (vagy a Claude appot), majd:
+
+```powershell
+gh auth login --hostname github.com --git-protocol https --web
+```
+
+```powershell
+gh repo clone Kovsha/niki-napja "$HOME\Desktop\niki-napja"
+```
+
+Ezután a Claude appban nyiss új munkamenetet a `Desktop\niki-napja` mappában. A projektben
+lévő `CLAUDE.md` alapján Claude tudni fogja, hogy mi ez és hogyan kell frissíteni.
+
+## Napi munkamenet két gép között
+
+- **Munka kezdetén** (mindig, hogy a másik gépen végzett módosítások megjöjjenek):
+
+```powershell
+git pull
+```
+
+- **Munka végén** (Claude meg is csinálja, ha megkéred: „commitold és töltsd fel”):
+
+```powershell
+git add -A; git commit -m "Leírás"; git push
+```
+
+A `git push` után a GitHub Pages 1–2 percen belül automatikusan frissíti az élő oldalt.
+Niki telefonja a következő megnyitáskor tölti le az új verziót (néha kétszer kell megnyitni).
+Ehhez minden kiadásnál emelni kell a `sw.js` elején a `VERSION` értékét (pl. `niki-v2`).
 
 ## Adatok
 
-- Minden adat (napló, edzések, súly) csak Niki telefonján, a böngésző tárhelyén van.
+- Niki adatai (napló, edzések, súly) csak az ő telefonján vannak, a GitHubra nem kerülnek fel.
 - **Én → Mentés fájlba**: biztonsági mentés JSON-fájlba (iCloud Drive-ra menthető).
   **Visszatöltés**: új telefonon vagy törlés után ebből állítható vissza.
-- Online termékadatok: Open Food Facts (ODbL licenc). Vonalkódra és névre keres,
-  a magyar piacon kapható termékeket előre sorolja.
+- Online termékadatok: Open Food Facts (ODbL licenc).
 
-## Helyi kipróbálás a gépen
+## Helyi kipróbálás
 
 ```powershell
-python -m http.server 5173 --directory niki-app
+python -m http.server 5173
 ```
 
-Utána: http://localhost:5173 (a kamera csak HTTPS-en vagy localhoston működik).
+A projekt mappájában futtasd, utána: http://localhost:5173

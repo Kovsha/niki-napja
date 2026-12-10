@@ -1,0 +1,25 @@
+# Niki napja
+
+Personal calorie / water / workout tracker PWA (Yazio-like) that the owner built for their partner, Niki.
+UI language: Hungarian. Tone: premium look, warm and playful copy (cute messages, jokes, "Barack" the peach mascot).
+Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
+
+## Stack
+- Plain HTML/CSS/JS, no build step, no dependencies to install.
+- `index.html` shell + bottom tab bar; `app.css` styles (light/dark via `light-dark()`); `app.js` all logic;
+  `data.js` built-in content (foods per 100 g, recipes, exercises with how-to, workout plans, cardio METs, messages);
+  `sw.js` offline cache; `manifest.webmanifest` + `icons/`.
+- All user data lives in `localStorage` key `niki-app:v1` (one JSON object `S`). Keep that key and the shape
+  backward compatible: Niki's existing data must still load after an update. Export/import JSON is in the "Én" tab.
+- Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
+- Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.
+- No AI features (would need a paid API key on a server).
+
+## Deploy
+- Hosted on GitHub Pages from `main` / root: https://kovsha.github.io/niki-napja/ (repo Kovsha/niki-napja, public).
+- Every release: bump `VERSION` in `sw.js` (e.g. `niki-v2`), commit, `git push`. Pages redeploys in 1–2 minutes.
+- The owner works on two Windows PCs (work and home): always `git pull` before starting and push when done.
+
+## Testing
+- Local: `python -m http.server 5173` in this folder, open http://localhost:5173 at a mobile viewport (375×812).
+- Camera can't be tested in the desktop preview; verify scanning on the phone.
