@@ -30,6 +30,14 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   every 100th day together) with one-time confetti (`S.eggs`), 5 quick taps on Nyuszi, long-press on the centre + button,
   secret words in food search (`D.msg.words`), h:h times (11:11) in the bubble.
   Profile ("Én") moved from the tab bar to the round user button in page headers.
+- Tab bar (floating glass pill): Ma, Edzés, Napló, [+], Haladás, Otthon, Én. The header user button (.mebtn) is hidden.
+- Napló (#naplo): per-day journal in `S.days[k].j = {e: energy 1-5, st: stress 1-5, sl: sleep hours, tags[], txt, best, gr}`; mood stays in
+  `day.mood` (shared with the Today card). Review: month calendar with mood faces, 30-day mood/energy chart, stats, "egy éve/hónapja ma",
+  entry list. Glass cards use class `.gl` (NOT `.glass`, that is the water glass).
+- Chores/to-dos can be done "Együtt" (`by: 'b'`), counted for both in the monthly score.
+- `widget.js`: Scriptable (iOS) home-screen widget reading the shared Firebase data; Otthon > Beállítások > Widget a főképernyőre copies it
+  with `__CODE__`/`__DB__` filled in. Real WidgetKit widgets are impossible for a PWA.
+- Copy style: no long dashes (– or —) in UI text; use commas/colons, hyphen for ranges.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.
 - No AI features (would need a paid API key on a server).

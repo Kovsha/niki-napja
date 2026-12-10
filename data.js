@@ -233,6 +233,7 @@ const msg = {
     nehez:['Sajnálom, hogy nehéz. Gyere, ölelj meg, ma ne a számokkal foglalkozz.','Egy nehéz nap nem határoz meg. Holnap új lap, és én itt vagyok.'],
   },
   chore:['Köszi, {w}! A ház hálás, én még hálásabb.','{w} = háztartási szuperhős. Hivatalos.','Pipa! Ezért jár egy puszi, {w}.','Kész! A por sírva menekül, {w}.','Csillog-villog, szép munka, {w}!','{w}, te aztán tudod, hogyan kell! A kanapé már vár.'],
+  together:['Csapatmunka, imádom.','Ketten fele annyi idő, kétszer annyi móka.','Így kell ezt: együtt!','A legjobb csapat a házban. (A cicák csak szurkoltak.)'],
   todoDone:['Kipipálva! Így kell ezt!','Eggyel kevesebb gond. Szép!','Pipa! A lista remeg tőled.','Kész is. Hatékonyság szintje: {w}.'],
   secret:['Psszt… találtál egy titkot: valaki nagyon-nagyon szeret téged.','Ne csikizz! … Jó, még egyszer szabad.','Titkos Nyuszi-üzenet: ma te vagy a legszebb ember a világon. Ezt nem én mondom, hanem a statisztika.','Ha ezt olvasod, jár egy ölelés. Menj, és kérd ki!','Nyuszi-titok #7: a párod ma is mosolyogva gondolt rád.','Hopp! Megtaláltad a rejtett szívecskéket. Nem mondom el senkinek.'],
   love:['Szívecske-eső! Csak úgy, mert szeretlek.','Ez a sok szív mind a tiéd. Visszaváltani nem lehet.','Figyelmeztetés: túl sok cukiság észlelve. Forrás: te.','Bármi is van ma: szeretve vagy.'],

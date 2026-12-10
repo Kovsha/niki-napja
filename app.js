@@ -160,7 +160,7 @@ function beep() {
 }
 
 /* ---------- router ---------- */
-const VIEWS = { ma: () => renderToday(), edzes: () => renderTrain(), haladas: () => renderProgress(), en: () => renderMe(), otthon: () => renderHome() };
+const VIEWS = { naplo: () => renderJournal(), ma: () => renderToday(), edzes: () => renderTrain(), haladas: () => renderProgress(), en: () => renderMe(), otthon: () => renderHome() };
 const meBtn = () => `<a class="mebtn" href="#en" aria-label="Profil és beállítások">${ic('user')}</a>`;
 let cur = 'ma';
 function route() {
@@ -292,8 +292,9 @@ function dailyCard(d) {
   const sp = specialDay(sel);
   return `<div class="card daily"><span class="lbl">${sp ? `${ic('gift', 'width="14" style="vertical-align:-2px"')} Különleges nap` : 'A nap üzenete'} · ${parseKey(sel).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}</span>
     <q>${esc(sp ? sp.text : dailyMsg(sel))}</q>
-    <div class="moods" role="group" aria-label="Hogy vagy ma?">${D.msg.moods.map(([id, n]) => `<button data-a="mood" data-m="${id}" class="${d.mood === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <p class="note" style="margin:10px 0 0">${reply ? esc(reply) : 'Hogy vagy ma? Koppints, ha van kedved.'}</p></div>`;
+    ${FACEDEFS}<div class="jfaces" role="group" aria-label="Hogy vagy ma?" style="margin-top:12px">${MOODS.map(([id, n]) => `<button data-a="mood" data-m="${id}" class="${d.mood === id ? 'on' : ''}" aria-pressed="${d.mood === id}">${face(id, 38)}<span>${n}</span></button>`).join('')}</div>
+    <p class="note" style="margin:10px 0 0">${reply ? esc(reply) : 'Hogy vagy ma? Koppints, ha van kedved.'}</p>
+    <button class="link" data-a="goJournal" style="margin-top:8px;font-weight:700;font-size:14px">${hasJ(sel) && (jOf(sel).txt || jOf(sel).best) ? 'Napló megnyitása' : 'Írnál pár sort a napodról?'} →</button></div>`;
 }
 function inboxCard() {
   const m = S.inbox.find(x => !x.read); if (!m) return '';
@@ -888,6 +889,84 @@ function drawWeight() {
 }
 
 /* ---------- ME ---------- */
+/* ---------- JOURNAL (Napló) ---------- */
+const MOODS = [['szuper', 'Szuper', 5, '#d9963a'], ['jol', 'Jól', 4, '#5f8f77'], ['meg', 'Megvagyok', 3, '#6f93c7'], ['faradt', 'Fáradt', 2, '#8c6b9e'], ['nehez', 'Nehéz nap', 1, '#9b3553']];
+const MOOD = Object.fromEntries(MOODS.map(m => [m[0], m]));
+const JTAGS = ['Munka', 'Edzés', 'Pihenés', 'Randi', 'Család', 'Barátok', 'Cicázás', 'Sorozat', 'Séta', 'Kirándulás', 'Finom kaja', 'Tanulás', 'Takarítás', 'Rossz alvás', 'Stressz', 'Fejfájás', 'Beteg', 'Menstruáció', 'Ünnep', 'Utazás'];
+function face(id, sz = 40) {
+  const m = MOOD[id] || MOODS[2], c = m[3], k = '#2a1420';
+  const eyes = id === 'faradt' ? `<path d="M13 19q3 2.4 6 0M27 19q3 2.4 6 0" stroke="${k}" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : `<circle cx="16" cy="18.5" r="2.4" fill="${k}"/><circle cx="30" cy="18.5" r="2.4" fill="${k}"/>`;
+  const mouth = { szuper: `<path d="M14 26q9 10 18 0z" fill="${k}"/>`, jol: `<path d="M15 27q8 6.5 16 0" stroke="${k}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`, meg: `<path d="M16 29h14" stroke="${k}" stroke-width="2.4" stroke-linecap="round"/>`,
+    faradt: `<path d="M17 30q6-3.5 12 0" stroke="${k}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`, nehez: `<path d="M15 31q8-7 16 0" stroke="${k}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M33 20q2 4 0 6q-2-2 0-6z" fill="#8fb4e0"/>` }[m[0]];
+  return `<svg viewBox="0 0 46 46" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="23" cy="23" r="21" fill="${c}"/><circle cx="23" cy="23" r="21" fill="url(#fg)" opacity=".55"/><ellipse cx="11" cy="25" rx="3.4" ry="2.2" fill="#fff" opacity=".28"/><ellipse cx="35" cy="25" rx="3.4" ry="2.2" fill="#fff" opacity=".28"/>${eyes}${mouth}</svg>`;
+}
+const FACEDEFS = '<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="fg" cx="35%" cy="25%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>';
+const jOf = k => { const d = S.days[k]; return d && d.j ? d.j : {}; };
+const hasJ = k => { const d = S.days[k]; return !!(d && (d.mood || (d.j && (d.j.txt || d.j.gr || d.j.best || (d.j.tags || []).length || d.j.e || d.j.sl)))); };
+let jDay = todayKey(), jMon = todayKey().slice(0, 7), jMore = 8, jT = null;
+function jSet(f, v) { const d = day(jDay); d.j = d.j || {}; if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete d.j[f]; else d.j[f] = v; if (!Object.keys(d.j).length) delete d.j; save(); }
+function dots(f, val, n, lab) {
+  return `<div class="jrow"><span>${lab}</span><div class="jdots" role="group" aria-label="${lab}">${Array.from({ length: n }, (_, i) => `<button data-a="jDot" data-f="${f}" data-v="${i + 1}" class="${val >= i + 1 ? 'on' : ''}" aria-label="${lab}: ${i + 1}"></button>`).join('')}</div></div>`;
+}
+function moodChart(days) {
+  const W = 320, Hh = 120, pl = 8, pr = 8, pt = 10, pb = 18, xs = i => pl + i * (W - pl - pr) / (days.length - 1), ys = v => pt + (5 - v) * (Hh - pt - pb) / 4;
+  const ln = (f, col) => { let p = '', open = false; days.forEach((k, i) => { const d = S.days[k], v = f === 'm' ? (d && d.mood ? MOOD[d.mood][2] : 0) : (d && d.j && d.j.e) || 0; if (v) { p += `${open ? 'L' : 'M'}${xs(i).toFixed(1)} ${ys(v).toFixed(1)}`; open = true; } }); return p ? `<path d="${p}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''; };
+  const pts = days.map((k, i) => { const d = S.days[k]; return d && d.mood ? `<circle cx="${xs(i).toFixed(1)}" cy="${ys(MOOD[d.mood][2]).toFixed(1)}" r="3.6" fill="${MOOD[d.mood][3]}" stroke="var(--card)" stroke-width="1.5"/>` : ''; }).join('');
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="jchart" role="img" aria-label="Hangulat és energia az elmúlt 30 napban">${[1, 2, 3, 4, 5].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="${v === 3 ? '0' : '3 4'}"/>`).join('')}
+    ${ln('e', 'rgba(201,154,92,.75)')}${ln('m', 'var(--rose)')}${pts}<text x="${pl}" y="${Hh - 3}" font-size="10" fill="var(--mut)">${parseKey(days[0]).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}</text><text x="${W - pr}" y="${Hh - 3}" font-size="10" fill="var(--mut)" text-anchor="end">ma</text></svg>`;
+}
+function renderJournal() {
+  const k0 = todayKey(); if (jDay > k0) jDay = k0;
+  const d = peek(jDay), j = jOf(jDay), isT = jDay === k0, m = d.mood ? MOOD[d.mood] : null;
+  const dl = isT ? 'Ma' : jDay === addDays(k0, -1) ? 'Tegnap' : parseKey(jDay).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'short' });
+  const reply = d.mood ? D.msg.moodReply[d.mood][d.moodR || 0] : '';
+  // review data
+  const last30 = Array.from({ length: 30 }, (_, i) => addDays(k0, i - 29)), withM = last30.filter(k => peek(k).mood);
+  const cnt = {}; withM.forEach(k => cnt[peek(k).mood] = (cnt[peek(k).mood] || 0) + 1); const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const sl = last30.map(k => jOf(k).sl).filter(Boolean), en = last30.map(k => jOf(k).e).filter(Boolean), avg = L => L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0;
+  const tg = {}; last30.forEach(k => (jOf(k).tags || []).forEach(t => tg[t] = (tg[t] || 0) + 1)); const topT = Object.entries(tg).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const [y, mo] = jMon.split('-').map(Number), first = new Date(y, mo - 1, 1, 12), start = addDays(keyOf(first), -((first.getDay() + 6) % 7));
+  const cal = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((k, i) => i < 35 || addDays(start, 35).startsWith(jMon));
+  const ago1 = [[addDays(k0, -365), 'Egy éve ma'], [addDays(k0, -30), 'Egy hónapja ma'], [addDays(k0, -7), 'Egy hete ma']].find(([k]) => hasJ(k) && (jOf(k).txt || jOf(k).best || jOf(k).gr));
+  const entries = Object.keys(S.days).filter(k => k <= k0 && hasJ(k)).sort().reverse();
+  const snip = k => { const jj = jOf(k); return jj.txt || jj.best || jj.gr || ''; };
+  $('#view').innerHTML = `<div class="jbg" aria-hidden="true"><i></i><i></i><i></i></div>${FACEDEFS}<div class="ptitle"><h1>Napló</h1>${mascot(m && m[2] <= 2 ? 'sleepy' : 'happy', 'style="width:52px;height:52px"')}</div><div class="pad">
+    <div class="gl jnav"><button class="x" data-a="jDay" data-v="-1" aria-label="Előző nap">${ic('left', 'width="18"')}</button><b>${dl}</b><button class="x" data-a="jDay" data-v="1" aria-label="Következő nap" ${isT ? 'disabled style="opacity:.3"' : ''}>${ic('right', 'width="18"')}</button></div>
+    <div class="gl"><h2 class="jh">${isT ? 'Hogy érzed magad ma?' : 'Hogy érezted magad?'}</h2>
+      <div class="jfaces">${MOODS.map(([id, n]) => `<button data-a="jMood" data-m="${id}" class="${d.mood === id ? 'on' : ''}" aria-pressed="${d.mood === id}">${face(id, 46)}<span>${n}</span></button>`).join('')}</div>
+      ${reply ? `<p class="jreply">${mascot('wink', 'style="width:34px;height:34px;flex:none"')}<span>${esc(reply)}</span></p>` : ''}</div>
+    <div class="gl">${dots('e', j.e || 0, 5, 'Energia')}${dots('st', j.st || 0, 5, 'Stressz')}
+      <div class="jrow"><span>Alvás</span><div class="stepper sm"><button data-a="jSleep" data-d="-0.5" aria-label="Kevesebb alvás">${MINUS}</button><b>${j.sl ? fmt1(j.sl) + ' óra' : 'nincs megadva'}</b><button data-a="jSleep" data-d="0.5" aria-label="Több alvás">${PLUS}</button></div></div></div>
+    <div class="gl"><h2 class="jh">Mi volt ma?</h2><div class="chips">${JTAGS.map(t => `<button class="chip ${(j.tags || []).includes(t) ? 'on' : ''}" data-a="jTag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="gl"><label>Milyen napod volt?<textarea data-jf="txt" rows="4" maxlength="2000" placeholder="Írd le pár mondatban, csak neked szól.">${esc(j.txt || '')}</textarea></label>
+      <label style="margin-top:12px">A nap legjobb pillanata<input data-jf="best" maxlength="140" value="${esc(j.best || '')}" placeholder="pl. a reggeli kávé Yukival az ölemben"></label>
+      <label style="margin-top:12px">Ma hálás vagyok…<input data-jf="gr" maxlength="140" value="${esc(j.gr || '')}" placeholder="egy dolog is elég"></label>
+      <p class="note" style="margin:10px 0 0">${ic('check', 'width="14" style="vertical-align:-2px"')} Magától mentődik. A napló csak ezen a telefonon van.</p></div>
+    <p class="sec" style="padding-left:4px;margin-top:22px">Visszanézés</p>
+    ${ago1 ? `<button class="gl jago" data-a="jGo" data-k="${ago1[0]}"><span class="lbl">${ago1[1]}</span>${peek(ago1[0]).mood ? face(peek(ago1[0]).mood, 30) : ''}<q>${esc(snip(ago1[0]).slice(0, 160))}</q></button>` : ''}
+    <div class="gl"><div class="ch"><button class="x" data-a="jMon" data-v="-1" aria-label="Előző hónap">${ic('left', 'width="18"')}</button><h2 style="text-align:center;font-size:18px">${first.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' })}</h2><button class="x" data-a="jMon" data-v="1" aria-label="Következő hónap">${ic('right', 'width="18"')}</button></div>
+      <div class="jcal">${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(x => `<span class="wd">${x}</span>`).join('')}${cal.map(k => { const dd = peek(k), mm = dd.mood ? MOOD[dd.mood] : null, fut = k > k0; return `<button data-a="jGo" data-k="${k}" class="${k.startsWith(jMon) ? '' : 'out'} ${k === jDay ? 'sel' : ''}" ${fut ? 'disabled' : ''} aria-label="${parseKey(k).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}${mm ? ': ' + mm[1] : ''}">${mm ? face(mm[0], 26) : `<i>${parseKey(k).getDate()}</i>`}${!mm && hasJ(k) ? '<b></b>' : ''}</button>`; }).join('')}</div></div>
+    <div class="gl"><h2 class="jh">Az elmúlt 30 nap</h2>
+      ${withM.length >= 2 ? `${moodChart(last30)}<div class="row note" style="gap:14px;margin-top:4px"><span><i class="lg" style="background:var(--rose)"></i>Hangulat</span><span><i class="lg" style="background:#c99a5c"></i>Energia</span></div>` : '<p class="note">Pár nap után itt látod majd, hogyan alakul a hangulatod.</p>'}
+      <div class="stats3" style="margin-top:12px"><div class="stat">${top ? face(top[0], 30) : '<b>-</b>'}<span>${top ? `leggyakrabban: ${MOOD[top[0]][1].toLowerCase()}` : 'hangulat'}</span></div><div class="stat"><b>${sl.length ? fmt1(avg(sl)) : '-'}</b><span>óra alvás átlag</span></div><div class="stat"><b>${en.length ? fmt1(avg(en)) : '-'}</b><span>energia (1-5)</span></div></div>
+      ${topT.length ? `<p class="note" style="margin:12px 0 0">Leggyakrabban: ${topT.map(([t, n]) => `<b>${esc(t)}</b> (${n})`).join(', ')}</p>` : ''}</div>
+    <div class="gl"><h2 class="jh">Bejegyzések</h2>${entries.length ? `<ul class="jlist">${entries.slice(0, jMore).map(k => { const dd = peek(k), jj = jOf(k); return `<li><button data-a="jGo" data-k="${k}">${dd.mood ? face(dd.mood, 34) : `<span class="jnf">${ic('pen', 'width="16"')}</span>`}<span class="t"><b>${parseKey(k).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}</b><small>${esc(snip(k).slice(0, 90) || (jj.tags || []).join(', ') || (dd.mood ? MOOD[dd.mood][1] : ''))}</small></span></button></li>`; }).join('')}</ul>${entries.length > jMore ? '<button class="btn ghost block" data-a="jMoreB">Régebbiek</button>' : ''}` : '<p class="note">Még nincs bejegyzés. Az első mindig a legszebb.</p>'}</div>
+  </div>`;
+  $$('[data-jf]').forEach(el => el.oninput = () => { clearTimeout(jT); const f = el.dataset.jf, v = el.value.trim(); jT = setTimeout(() => jSet(f, v), 400); });
+  $$('[data-jf]').forEach(el => el.onblur = () => { clearTimeout(jT); jSet(el.dataset.jf, el.value.trim()); });
+}
+const JA = {
+  jDay: el => { jDay = addDays(jDay, +el.dataset.v); if (jDay > todayKey()) jDay = todayKey(); jMon = jDay.slice(0, 7); renderJournal(); },
+  jGo: el => { jDay = el.dataset.k; jMon = jDay.slice(0, 7); renderJournal(); scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); },
+  jMon: el => { const [y, m] = jMon.split('-').map(Number); jMon = keyOf(new Date(y, m - 1 + +el.dataset.v, 1, 12)).slice(0, 7); renderJournal(); },
+  jMood: el => { const d = day(jDay), m = el.dataset.m; if (d.mood === m) { delete d.mood; delete d.moodR; } else { d.mood = m; d.moodR = Math.floor(Math.random() * D.msg.moodReply[m].length); } save(); renderJournal(); },
+  jDot: el => { const f = el.dataset.f, v = +el.dataset.v; jSet(f, jOf(jDay)[f] === v ? null : v); renderJournal(); },
+  jSleep: el => { const v = jOf(jDay).sl || 7.5, n = Math.max(0, Math.min(14, (jOf(jDay).sl ? v + +el.dataset.d : 7.5))); jSet('sl', n || null); renderJournal(); },
+  jTag: el => { const t = el.dataset.t, L = (jOf(jDay).tags || []).slice(), i = L.indexOf(t); if (i >= 0) L.splice(i, 1); else L.push(t); jSet('tags', L); renderJournal(); },
+  jMoreB: () => { jMore += 20; renderJournal(); },
+  goJournal: () => { jDay = sel; jMon = jDay.slice(0, 7); location.hash = 'naplo'; },
+};
+
 function renderMe() {
   const p = S.profile, t = targets(todayKey());
   const opt = (v, list) => list.map(([val, n]) => `<option value="${val}" ${String(v) === String(val) ? 'selected' : ''}>${n}</option>`).join('');
@@ -1050,7 +1129,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (hPend && cur 
 
 const meK = () => (S.home && S.home.me) || 'n';
 const otherK = k => k === 'n' ? 'p' : 'n';
-const who = k => { const v = H.names && H.names[k]; return k === 'p' ? (!v || v === 'Párom' ? 'Laci' : v) : v || 'Niki'; };
+const who = k => { if (k === 'b') return 'Együtt'; const v = H.names && H.names[k]; return k === 'p' ? (!v || v === 'Párom' ? 'Laci' : v) : v || 'Niki'; };
 const catsL = () => Object.entries(H.cats || {}).map(([id, c]) => Object.assign({ id }, c)).sort((a, b) => (a.o || 0) - (b.o || 0));
 const typesL = () => Object.entries(H.types || {}).map(([id, t]) => Object.assign({ id }, t)).sort((a, b) => (a.o || 0) - (b.o || 0));
 const catNames = () => { const n = catsL().map(c => c.name); return n.length > 1 ? n.slice(0, -1).join(', ') + ' és ' + n[n.length - 1] : n[0] || 'a cicák'; };
@@ -1093,7 +1172,7 @@ function homeCard() {
       return parts.length ? `<button class="hline" data-a="goTodo">${ic('list', 'width="16"')}<span>${parts.join(' · ')}</span>${ic('right', 'width="16"')}</button>` : ''; })()}</div>`;
 }
 
-let todoList = 't', doneOpen = false, homeTab = 'cicak', feedDay = todayKey(), calM = todayKey().slice(0, 7), brush = null;
+let doer = null, todoList = 't', doneOpen = false, homeTab = 'cicak', feedDay = todayKey(), calM = todayKey().slice(0, 7), brush = null;
 function renderHome() {
   hPend = false;
   const cats = catsL(), me = meK(), k0 = todayKey();
@@ -1130,12 +1209,16 @@ function renderHome() {
     const nOpen = l => todosL(l).filter(x => !x.done).length, isS = todoList === 's';
     const sug = isS ? ['Tej', 'Kenyér', 'Tojás', 'Banán', 'Skyr', 'Csirkemell', 'Zöldség', 'Gyümölcs', 'Macskaeledel', 'Macskaalom', 'Kávé', 'WC-papír', 'Mosogatószer'].filter(s => !open.some(x => norm(x.txt) === norm(s))).slice(0, 8) : [];
     const ch = choresL().map(c => Object.assign(c, choreState(c))).sort((a, b) => b.ratio - a.ratio || (a.o || 0) - (b.o || 0));
-    const mon = k0.slice(0, 7), sc = { n: [0, 0], p: [0, 0] };
-    for (const l of Object.values(H.choreLog || {})) if (l && sc[l.by] && keyOf(new Date(l.t)).startsWith(mon)) sc[l.by][0]++;
-    for (const x of Object.values(H.todos || {})) if (x && x.done && sc[x.done.by] && keyOf(new Date(x.done.t)).startsWith(mon)) sc[x.done.by][1]++;
+    const mon = k0.slice(0, 7), sc = { n: [0, 0], p: [0, 0] }; let both = 0;
+    const addSc = (by, i) => { if (by === 'b') { sc.n[i]++; sc.p[i]++; both++; } else if (sc[by]) sc[by][i]++; };
+    for (const l of Object.values(H.choreLog || {})) if (l && keyOf(new Date(l.t)).startsWith(mon)) addSc(l.by, 0);
+    for (const x of Object.values(H.todos || {})) if (x && x.done && keyOf(new Date(x.done.t)).startsWith(mon)) addSc(x.done.by, 1);
     const tot = k => sc[k][0] + sc[k][1], lead = tot('n') === tot('p') ? '' : tot('n') > tot('p') ? 'n' : 'p';
     const item = x => `<li class="${x.done ? 'on' : ''}"><button class="tck" data-a="tToggle" data-id="${x.id}" aria-label="${x.done ? 'Visszaállítás' : 'Kész'}: ${esc(x.txt)}">${x.done ? ic('check') : ''}</button><span class="tt">${esc(x.txt)}<small>${x.done ? `${esc(who(x.done.by))} · ${ago(x.done.t)}` : `${esc(who(x.by))} írta · ${ago(x.t)}`}</small></span><button class="x" data-a="tDel" data-id="${x.id}" aria-label="Törlés: ${esc(x.txt)}">×</button></li>`;
+    const dr = doer || meK();
     body = `
+    <div class="card"><div class="ch"><span class="mi">${ic('user')}</span><h2 style="font-size:16px">Ki csinálja?</h2></div>
+      <div class="seg" style="margin-top:10px">${['n', 'p', 'b'].map(k => `<button data-a="doer" data-k="${k}" class="${dr === k ? 'on' : ''}">${k === 'b' ? `${ic('heart', 'width="14" style="vertical-align:-2px"')} Együtt` : esc(who(k))}</button>`).join('')}</div></div>
     <div class="card"><div class="ch"><span class="mi">${ic(isS ? 'cart' : 'list')}</span><h2>${isS ? 'Bevásárlólista' : 'Teendők'}</h2>${open.length ? `<span class="k">${open.length} nyitott</span>` : ''}</div>
       <div class="seg" style="margin-top:10px">${[['t', 'Teendők'], ['s', 'Bevásárlás']].map(([k, n]) => `<button data-a="tlist" data-k="${k}" class="${todoList === k ? 'on' : ''}">${n}${nOpen(k) ? ` · ${nOpen(k)}` : ''}</button>`).join('')}</div>
       <form class="tadd" id="tAdd"><input id="tIn" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${isS ? 'pl. zabpehely, macskakaja…' : 'pl. állatorvos időpont, számlák…'}" aria-label="Új tétel"><button class="plus" aria-label="Hozzáadás">${PLUS}</button></form>
@@ -1145,9 +1228,10 @@ function renderHome() {
         ${doneOpen ? `<ul class="todo">${done.slice(0, 30).map(item).join('')}</ul><button class="btn ghost block" style="margin-top:6px" data-a="tClear">${ic('trash')} Kész tételek törlése</button>` : ''}` : ''}</div>
     <div class="card"><div class="ch"><span class="mi">${ic('broom')}</span><h2>Házimunka</h2><button class="plus" data-a="choreAdd" aria-label="Új házimunka">${PLUS}</button></div>
       ${ch.length ? `<ul class="chores">${ch.map(c => `<li class="chore ${c.st}"><button class="cinfo" data-a="choreInfo" data-id="${c.id}"><b>${esc(c.name)}</b><small>${c.last ? `${esc(who(c.last.by))} · ${ago(c.last.t)} · ` : ''}<span class="cst">${c.txt}</span> · ${everyTxt(+c.every || 7)}</small><i class="cbar"><i style="width:${c.last ? Math.min(100, Math.max(4, c.ratio * 100)) : 0}%"></i></i></button><button class="cdo" data-a="choreDo" data-id="${c.id}" aria-label="${esc(c.name)}: kész">${ic('check')}</button></li>`).join('')}</ul>
-        <p class="note" style="margin:10px 0 0">A pipával jelölöd, hogy kész, a „Ki csinálja most?” szerinti nevén. A névre koppintva szerkesztheted.</p>` : '<p class="empty">Nincs házimunka felvéve. A + gombbal adhatsz hozzá.</p>'}</div>
+        <p class="note" style="margin:10px 0 0">A pipa a fenti „Ki csinálja?” szerint jelöl (Együtt is lehet). A névre koppintva szerkesztheted, és ott azt is választhatod, ki csinálta.</p>` : '<p class="empty">Nincs házimunka felvéve. A + gombbal adhatsz hozzá.</p>'}</div>
     <div class="card"><div class="ch"><span class="mi">${ic('trophy')}</span><h2>Ki a házi bajnok?</h2></div>
       <div class="stats3" style="grid-template-columns:1fr 1fr;margin-top:12px">${['n', 'p'].map(k => `<div class="stat"><b>${tot(k)}</b><span>${esc(who(k))}<br>${sc[k][0]} házimunka · ${sc[k][1]} teendő</span></div>`).join('')}</div>
+      ${both ? `<p class="note" style="margin:10px 0 0">${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px;color:var(--rose)"')} Ebből <b>${both}</b> közös munka, ez mindkettőtöknek pont.</p>` : ''}
       <p class="note" style="margin:10px 0 0">${lead ? `Ebben a hónapban ${esc(who(lead))} vezet. ${lead === 'n' ? 'A jutalom: egy masszázs. Nem alku tárgya.' : 'A jutalom: egy közös vacsora, amit Niki választ.'}` : tot('n') ? 'Döntetlen, igazi csapatmunka.' : 'A hónap még tiszta lap. Ki kezdi?'}</p></div>`;
   } else {
     const sh = shiftOf(k0), next = Array.from({ length: 6 }, (_, i) => addDays(k0, i + 1));
@@ -1177,7 +1261,7 @@ function renderHome() {
       ${cats.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-cat="${c.id}" value="${esc(c.name)}" maxlength="20" aria-label="Cica neve" style="flex:1"><button class="x" data-a="delCat" data-id="${c.id}" aria-label="${esc(c.name)} törlése">×</button></div>`).join('')}
       <button class="btn" data-a="addCat">+ Új cica</button>
       ${DB_URL ? `<p class="sec">Közös használat</p>${homeOn()
-        ? `<p class="note" style="margin-top:0">Ez a telefon össze van kapcsolva. A másik telefont ugyanezzel a kóddal lehet csatlakoztatni.</p><div class="row"><button class="btn pri" data-a="shareHome">${ic('share')} Kód megosztása</button><button class="btn ghost" data-a="leaveHome">Leválasztás</button></div>`
+        ? `<p class="note" style="margin-top:0">Ez a telefon össze van kapcsolva. A másik telefont ugyanezzel a kóddal lehet csatlakoztatni.</p><div class="row"><button class="btn pri" data-a="shareHome">${ic('share')} Kód megosztása</button><button class="btn ghost" data-a="leaveHome">Leválasztás</button></div><button class="btn block" style="margin-top:10px" data-a="widgetHelp">${ic('star')} Widget a főképernyőre</button>`
         : `<p class="note" style="margin-top:0">Kapcsold össze a két telefont, és mindketten ugyanazt a cicanaplót és beosztást látjátok.</p><div class="row"><button class="btn pri" data-a="newHome">Összekapcsolás</button><button class="btn" data-a="joinHome">Van már kódom</button></div>`}` : ''}
     </div>
   </div>`;
@@ -1222,7 +1306,7 @@ function openChore(id) {
     <label>Megnevezés<input id="cName" maxlength="30" value="${esc(c ? c.name : '')}" placeholder="pl. Ablakpucolás"></label>
     <p class="sec">Milyen gyakran?</p><div class="chips" id="cEv">${EV.map(v => `<button class="chip ${ev === v ? 'on' : ''}" data-v="${v}">${everyTxt(v)}</button>`).join('')}</div>
     <button class="btn pri block" style="margin-top:14px" id="cSave">Mentés</button>
-    ${c ? `<button class="btn block" style="margin-top:6px" data-a="choreDo" data-id="${id}">${ic('check')} Kész, most</button>` : ''}
+    ${c ? `<p class="sec">Most lett kész</p><div class="row" style="gap:6px">${['n', 'p', 'b'].map(k => `<button class="btn ${k === 'b' ? 'pri' : ''}" style="flex:1;padding:0 8px" data-a="choreDo" data-id="${id}" data-by="${k}">${k === 'b' ? 'Együtt' : esc(who(k))}</button>`).join('')}</div>` : ''}
     ${logs.length ? `<p class="sec">Előzmények</p><ul class="items" style="margin:0">${logs.slice(0, 8).map(l => `<li><span class="nm" style="padding-top:8px">${esc(who(l.by))}<small>${new Date(l.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><button class="x" data-a="choreDelLog" data-id="${l.id}" data-c="${id}" aria-label="Bejegyzés törlése">×</button></li>`).join('')}</ul>` : ''}
     ${c ? `<button class="btn ghost block" style="margin-top:10px" data-a="choreDel" data-id="${id}">${ic('trash')} Házimunka törlése</button>` : ''}`, () => {
     $('#cEv').onclick = e => { const b = e.target.closest('button'); if (!b) return; ev = +b.dataset.v; $$('#cEv .chip').forEach(x => x.classList.toggle('on', x === b)); };
@@ -1312,14 +1396,15 @@ const HA = {
   addCat: () => { const C = catsL(); hset('cats/' + uid(), { name: 'Új cica', o: C.reduce((a, c) => Math.max(a, c.o || 0), 0) + 1 }); },
   delCat: el => { const id = el.dataset.id, c = (H.cats || {})[id]; if (!c) return; hset('cats/' + id, null); toast(`${c.name} kivéve a listából.`, 'Visszavonás', () => hset('cats/' + id, c)); },
   goTodo: () => { closeSheet(); homeTab = 'teendo'; if (location.hash === '#otthon') { renderHome(); scrollTo(0, 0); } else location.hash = 'otthon'; },
+  doer: el => { doer = el.dataset.k; renderHome(); },
   tlist: el => { todoList = el.dataset.k; doneOpen = false; renderHome(); },
   tSug: el => addTodo(el.dataset.v, todoList),
   tDoneT: () => { doneOpen = !doneOpen; renderHome(); },
   tToggle: el => {
     const id = el.dataset.id, x = (H.todos || {})[id]; if (!x) return;
     if (x.done) { hset(`todos/${id}/done`, null); return; }
-    const by = meK(); hset(`todos/${id}/done`, { by, t: Date.now() });
-    if ((x.l || 't') === 't' && D.msg.todoDone) toast(pick(D.msg.todoDone).replaceAll('{w}', who(by)), 'Visszavonás', () => hset(`todos/${id}/done`, null));
+    const by = doer || meK(); hset(`todos/${id}/done`, { by, t: Date.now() });
+    if ((x.l || 't') === 't' && D.msg.todoDone) toast(pick(D.msg.todoDone).replaceAll('{w}', by === 'b' ? 'csapat' : who(by)), 'Visszavonás', () => hset(`todos/${id}/done`, null));
     else if (!todosL(x.l || 't').some(y => !y.done)) { confetti(); toast('Minden megvan! Mehettek haza.'); }
   },
   tDel: el => { const id = el.dataset.id, x = (H.todos || {})[id]; if (!x) return; hset('todos/' + id, null); toast('Törölve.', 'Visszavonás', () => hset('todos/' + id, x)); },
@@ -1334,12 +1419,28 @@ const HA = {
   choreDo: el => {
     const cid = el.dataset.id, c = (H.chores || {})[cid]; if (!c) return;
     const l = choreLast(cid); if (l && Date.now() - l.t < 6e4) { toast('Ez épp most lett bejelölve.'); return; }
-    ensureChores(); const id = uid(), by = meK(); hset('choreLog/' + id, { c: cid, by, t: Date.now() });
+    ensureChores(); const id = uid(), by = el.dataset.by || doer || meK(); hset('choreLog/' + id, { c: cid, by, t: Date.now() });
     if ($('#sheetWrap').classList.contains('on')) closeSheet();
-    toast(`${c.name}: kész! ${pick(D.msg.chore || D.msg.cheers).replaceAll('{w}', who(by))}`, 'Visszavonás', () => hset('choreLog/' + id, null));
+    toast(by === 'b' ? `${c.name}: kész, együtt! ${pick(D.msg.together || ['Csapatmunka, imádom.'])}` : `${c.name}: kész! ${pick(D.msg.chore || D.msg.cheers).replaceAll('{w}', who(by))}`, 'Visszavonás', () => hset('choreLog/' + id, null));
   },
   choreDelLog: el => { hset('choreLog/' + el.dataset.id, null); openChore(el.dataset.c); },
   choreDel: el => { const id = el.dataset.id, c = (H.chores || {})[id]; if (!c) return; ensureChores(); hset('chores/' + id, null); closeSheet(); toast(`${c.name} törölve.`, 'Visszavonás', () => hset('chores/' + id, c)); },
+  widgetHelp: () => {
+    let code = null;
+    fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { code = t.replace('__CODE__', S.home.code).replace('__DB__', DB_URL); const b = $('#wCopy'); if (b) b.disabled = false; }).catch(() => {});
+    sheet(`${head('Widget a főképernyőre')}<p style="margin-top:0">Az iPhone főképernyőjére tehető widget a közös naplóból mutatja: hány napja vagytok együtt, mennyi van még az évfordulóig, ${esc(who('n'))} mai beosztását, a cicák etetését, az almot és a teendőket.</p>
+      <ol class="wsteps"><li>Töltsd le az ingyenes <b>Scriptable</b> appot az App Store-ból.</li><li>Koppints lent a <b>Widget-kód másolása</b> gombra.</li><li>Scriptable: jobb felül <b>+</b>, illeszd be a kódot, fent nevezd el: <b>Niki napja</b>, majd <b>Done</b>.</li>
+      <li>Főképernyő: nyomd hosszan az üres részt, bal felül <b>+</b> (vagy <b>Szerkesztés → Widget hozzáadása</b>), keresd meg a <b>Scriptable</b>-t, válassz kis vagy közepes méretet, <b>Widget hozzáadása</b>.</li>
+      <li>Nyomd hosszan az új widgetet, <b>Widget szerkesztése</b>, a Script legyen <b>Niki napja</b>.</li></ol>
+      <button class="btn pri block" id="wCopy" disabled>${ic('share')} Widget-kód másolása</button>
+      <p class="note">A widget kb. 15 percenként frissül. Koppintva megnyitja ezt az oldalt. Niki kalória- és naplóadatai nem kerülnek bele, azok csak az ő telefonján vannak.</p>`, () => {
+      $('#wCopy').onclick = async () => {
+        if (!code) return;
+        try { await navigator.clipboard.writeText(code); toast('Kód kimásolva. Irány a Scriptable!'); }
+        catch (e) { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Kód kimásolva. Irány a Scriptable!'); } catch (e2) { toast('Nem sikerült másolni.'); } t.remove(); }
+      };
+    });
+  },
   newHome: () => createHome(),
   joinHome: () => openJoin(false),
   shareHome: () => {
@@ -1469,7 +1570,7 @@ const A = {
   delPhoto: el => sheet(`${head('Törlöd a fotót?')}<p>A fotó végleg törlődik erről a telefonról.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="delPhotoYes" data-id="${esc(el.dataset.id)}">Igen, törlöm</button>`),
   delPhotoYes: async el => { const id = el.dataset.id; try { await PDB.del(id); } catch (e) {} photos = photos.filter(p => p.id !== id); closeSheet(); renderProgress(); toast('Fotó törölve.'); },
 };
-Object.assign(A, HA);
+Object.assign(A, HA, JA);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = A[el.dataset.a]; if (!f) return;
