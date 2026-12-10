@@ -39,9 +39,11 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   `otthon` (shared data). Otthon > "Widgetek a főképernyőre" card copies it with `__CODE__`/`__DB__`/`__MODE__` filled in.
   Real WidgetKit widgets are impossible for a PWA.
 - Játszótér (playground): glass handle `#pgrab` above the tab bar (tap, or swipe up on the tab bar) opens `openPlay()`; badge = unread notes + open quiz questions.
-  Games (local records in `S.games`): Nyuszi-ugróka (canvas runner), Cica-reflex (30 s whack-a-cat, cucumber -3), Melyik a több? (kcal per 100 g from `D.foods`).
+  Games run full screen in a `.game` overlay (`openGame(title, html, setup)`: HUD with stats, pause, start/pause/end panels via `data-gx`, auto-pause when the app is hidden).
+  Records in `S.games`: Nyuszi-ugróka (canvas runner: lives, levels, day/night, golden carrot, heart, star shield, bees), Cica-etetés (45 s, combo multiplier,
+  cucumber -1 life, clock +5 s), Melyik a több? (kcal/protein/carb modes, timer, lives, `kq` records per mode), Memória (3 levels, best times in `mem`).
   Shared extras in H: `coupons/{id}: {txt, d, t, used}` (Niki scratches one per day from `cpool`, Laci edits the pool; defaults COUPONS0, written on first edit),
-  `quiz/{id}: {by, q, a:[correct, wrong1, wrong2], t, ans:{i, ok, t}}`, `notes/{id}: {from, to, txt, t, read}` (unread note card on Today). Döntés-kerék presets + own list `S.wheel`.
+  `quiz/{id}: {by, q, a:[correct, wrong1, wrong2], t, ans:{i, ok, t}}`, `notes/{id}: {from, to, txt, t, read}` (unread note card on Today), `bucket/{id}: {txt, by, t, done:{t, by}}` (shared bucket list). Döntés-kerék presets + own list `S.wheel`.
   `#sheet` is reused between sheets, so game loops check their own element's `isConnected`, never `s.isConnected`. Glass sheets: `sheet(html, glassy(fn))`.
 - Copy style: no long dashes (– or —) in UI text; use commas/colons, hyphen for ranges.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).

@@ -1072,7 +1072,7 @@ const CHORE_DEF = [['mosogatas', 'Mosogatás', 1], ['konyha', 'Konyhapult, tűzh
 function choreDefaults() { return Object.fromEntries(CHORE_DEF.map(([id, name, every], i) => [id, { name, every, o: i + 1 }])); }
 function normH(d) {
   d = d && typeof d === 'object' ? d : {};
-  return { names: (x => (x.p === 'Párom' && (x.p = 'Laci'), x))(Object.assign({ n: 'Niki', p: 'Laci' }, d.names)), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, coupons: d.coupons || {}, cpool: d.cpool || {}, quiz: d.quiz || {}, notes: d.notes || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
+  return { names: (x => (x.p === 'Párom' && (x.p = 'Laci'), x))(Object.assign({ n: 'Niki', p: 'Laci' }, d.names)), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, coupons: d.coupons || {}, cpool: d.cpool || {}, quiz: d.quiz || {}, notes: d.notes || {}, bucket: d.bucket || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
 }
 let H = (() => { try { const x = JSON.parse(localStorage.getItem(HKEY)); if (x) return normH(x); } catch (e) {} return homeDefaults(); })();
 let HQ = (() => { try { return JSON.parse(localStorage.getItem(HQKEY)) || {}; } catch (e) { return {}; } })();
@@ -1504,150 +1504,427 @@ function openPlay() {
   sheet(`${head('Játszótér')}
     <p class="sec" style="margin-top:0">Játékok</p><div class="plgrid">
       ${tile('jump', 'Nyuszi-ugróka', 'carrot', `Rekord: ${GS().jump || 0}`, '#c97b63')}
-      ${tile('cats', 'Cica-reflex', 'paw', `Rekord: ${GS().cats || 0}`, '#c99a5c')}
-      ${tile('kcal', 'Melyik a több?', 'flame', `Legjobb sorozat: ${GS().kcal || 0}`, '#9b3553')}</div>
+      ${tile('cats', 'Cica-etetés', 'paw', `Rekord: ${GS().cats || 0}`, '#c99a5c')}
+      ${tile('kcal', 'Melyik a több?', 'flame', `Rekord: ${(GS().kq || {}).kcal || 0}`, '#9b3553')}
+      ${tile('mem', 'Memória', 'game', GS().mem && GS().mem.e ? `Legjobb: ${Math.round(GS().mem.e / 1000)} mp` : 'Keresd a párokat', '#6f93c7')}</div>
     <p class="sec">Kettőnknek</p><div class="plgrid">
       ${tile('note', `Üzenet ${esc(dat(who(ot)))}`, 'chat', un ? `${un} új üzeneted van` : 'Pár kedves szó', '#b0476a', un)}
       ${tile('quiz', 'Mennyire ismersz?', 'quiz', qn ? `${qn} kérdés vár rád` : 'Kvíz kettőtöknek', '#6f93c7', qn)}
       ${tile('coupon', 'Szerelmes kuponok', 'gift', me === 'n' ? (cpT ? 'A mai kupon megvan' : 'Ma még kaparhatsz!') : `${esc(who('n'))} kuponjai`, '#9b3553', me === 'n' && !cpT ? '!' : 0)}
-      ${tile('wheel', 'Döntés-kerék', 'wheel', 'Mit együnk? Mit csináljunk?', '#5f8f77')}</div>`, glassy());
+      ${tile('wheel', 'Döntés-kerék', 'wheel', 'Mit együnk? Mit csináljunk?', '#5f8f77')}
+      ${tile('bucket', 'Közös bakancslista', 'star', (() => { const L = bucketL(); return L.length ? `${L.filter(x => x.done).length}/${L.length} teljesítve` : 'Amit egyszer együtt megcsinálunk'; })(), '#c99a5c').replace('class="ptile"', 'class="ptile wide"')}</div>`, glassy());
 }
+
+/* ---------- full-screen game shell ---------- */
+const PAUSE_I = '<svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>';
+const HEART_F = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.9 1.2 5.3 3 1.4-1.8 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+let GAME = null;
+const bumpPlay = k => { const g = GS(); g.plays = g.plays || {}; g.plays[k] = (g.plays[k] || 0) + 1; save(); };
+const hearts = (n, max = 3) => `<span class="ghearts" aria-label="${n} élet">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">${HEART_F}</i>`).join('')}</span>`;
+function openGame(title, html, setup) {
+  closeSheet(); closeGame();
+  const g = document.createElement('div'); g.className = 'game'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', title);
+  g.innerHTML = `<div class="ghud"><button class="gbtn" data-gx="exit" aria-label="Vissza a Játszótérre">${ic('left', 'width="22"')}</button><div class="gstats" id="gStats"><b class="gtitle">${title}</b></div><button class="gbtn gpause" data-gx="pause" aria-label="Szünet">${PAUSE_I}</button></div><div class="gstage" id="gStage">${html}</div><div class="gpanel" id="gPanel" hidden></div>`;
+  document.body.appendChild(g); document.body.classList.add('gaming');
+  let lastStats = '';
+  const G = {
+    g, stage: $('#gStage', g), alive: true, paused: false, running: false, onPause: null, onResume: null, onExit: null, onStart: null,
+    stats(h) { if (h !== lastStats) { lastStats = h; $('#gStats', g).innerHTML = h; } },
+    panel(h) { const p = $('#gPanel', g); p.innerHTML = `<div class="gcard">${h}</div>`; p.hidden = false; },
+    hide() { $('#gPanel', g).hidden = true; },
+    run(b) { G.running = b; g.classList.toggle('run', b); },
+  };
+  GAME = G;
+  g.addEventListener('click', e => {
+    const b = e.target.closest('[data-gx]'); if (!b) return; const k = b.dataset.gx;
+    if (k === 'exit') closeGame(true);
+    else if (k === 'pause') pauseGame();
+    else if (k === 'resume') resumeGame();
+    else if (k === 'start' && G.onStart) { G.hide(); G.onStart(b.dataset.v); }
+  });
+  g.addEventListener('contextmenu', e => e.preventDefault());
+  setup(G);
+  return G;
+}
+function pauseGame() {
+  const G = GAME; if (!G || !G.running || G.paused) return; G.paused = true; if (G.onPause) G.onPause();
+  G.panel(`<b class="gt">Szünet</b><p>Pihenj egy kicsit, utána ott folytatod, ahol abbahagytad.</p><div class="gbtns"><button class="btn pri" data-gx="resume">Folytatás</button><button class="btn" data-gx="exit">Kilépés</button></div>`);
+}
+function resumeGame() { const G = GAME; if (!G || !G.paused) return; G.paused = false; G.hide(); if (G.onResume) G.onResume(); }
+function closeGame(toPlay) {
+  const G = GAME; if (!G) return; G.alive = false; GAME = null; try { if (G.onExit) G.onExit(); } catch (e) {}
+  G.g.remove(); document.body.classList.remove('gaming'); if (toPlay) openPlay();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+addEventListener('keydown', e => { if (GAME && e.key === 'Escape') { if (GAME.running && !GAME.paused) pauseGame(); else if (!GAME.running) closeGame(true); } });
+function endPanel(G, o) {
+  G.run(false);
+  G.panel(`${o.rec ? '<span class="grec">Új rekord!</span>' : ''}<b class="gt">${o.title}</b>${o.sub ? `<p>${o.sub}</p>` : ''}
+    <div class="gst">${o.stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>${o.extra || ''}
+    <div class="gbtns">${o.again || '<button class="btn pri" data-gx="start">Még egyszer</button>'}<button class="btn" data-gx="exit">Vissza a Játszótérre</button></div>`);
+  if (o.rec) confetti(true);
+}
+const legend = items => `<ul class="glegend">${items.map(([i, t]) => `<li><span>${i}</span>${t}</li>`).join('')}</ul>`;
+const svgImg = (svg, w = 120) => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" `)); return im; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixC = (a, b, t) => { const A = hex2(a), B = hex2(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`; };
+const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 /* --- Game 1: Nyuszi-ugróka --- */
+const SKY = [['#bfe3f5', '#fdf0e6', '#a9d39a', '#8cc47f'], ['#f6a98f', '#fde0cc', '#c9a67f', '#a98a64'], ['#272049', '#5b4a7a', '#4a5a6e', '#3a4858'], ['#c7b6e6', '#fde6dc', '#a5c79a', '#88b37d']];
 function gameJump() {
-  sheet(`${head('Nyuszi-ugróka', 'play')}<div class="gwrap" id="gw"><canvas id="gc"></canvas>
-    <div class="gov" id="gov"><b>Koppints az ugráshoz!</b><span>Gyűjtsd a répát, ugord át a brokkolit. A levegőben még egyszer ugorhatsz.</span><button class="btn pri" id="gGo">Indulás</button></div></div>
-    <p class="note" id="gInfo" style="text-align:center">Rekord: ${GS().jump || 0}</p>`, glassy(s => {
-    const cv = $('#gc', s), wrap = $('#gw', s), x = cv.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
-    const W = wrap.clientWidth, Hh = 270; cv.width = W * dpr; cv.height = Hh * dpr; cv.style.height = Hh + 'px'; x.scale(dpr, dpr);
-    const svg = mascot('happy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ');
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    const G = Hh - 38; let st = null;
-    const reset = () => ({ y: G - 46, vy: 0, jumps: 0, sp: 240, dist: 0, car: 0, obs: [], next: 380, t: null, alive: true, clouds: [[60, 40], [220, 70], [340, 30]] });
-    function draw() {
-      const g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#fbe3e6'); g.addColorStop(1, '#fdf3ec'); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
-      x.fillStyle = 'rgba(255,255,255,.85)'; for (const c of st.clouds) { x.beginPath(); x.arc(c[0], c[1], 16, 0, 7); x.arc(c[0] + 18, c[1] - 6, 20, 0, 7); x.arc(c[0] + 38, c[1], 15, 0, 7); x.fill(); }
-      x.fillStyle = '#cfe3c8'; x.fillRect(0, G, W, Hh - G); x.fillStyle = '#a9cf9c'; for (let i = -((st.dist * 1) % 24); i < W; i += 24) x.fillRect(i, G, 12, 4);
-      for (const o of st.obs) {
-        if (o.k === 'b') { x.fillStyle = '#7da35f'; x.fillRect(o.x + 11, o.y + 16, 8, 18); x.fillStyle = '#3f7a3a'; [[8, 14, 10], [22, 12, 11], [15, 6, 10]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(o.x + dx, o.y + dy, r, 0, 7); x.fill(); }); }
-        else { x.save(); x.translate(o.x + 12, o.y + 14); x.rotate(.5); x.fillStyle = '#ee8a3c'; x.beginPath(); x.moveTo(-6, -10); x.lineTo(6, -10); x.lineTo(0, 14); x.closePath(); x.fill(); x.fillStyle = '#5f9a4c'; x.fillRect(-5, -16, 3, 7); x.fillRect(1, -17, 3, 8); x.restore(); }
-      }
-      x.save(); x.translate(62, st.y + 23); x.rotate(st.y < G - 47 ? -.18 : Math.sin(st.dist / 18) * .06); if (img.complete) x.drawImage(img, -26, -26, 52, 52); x.restore();
-      x.fillStyle = '#6e1f3a'; x.font = '700 16px "Plus Jakarta Sans",sans-serif'; x.textAlign = 'right'; x.fillText(score(), W - 14, 26);
-      x.font = '600 12px "Plus Jakarta Sans",sans-serif'; x.fillText(`répa: ${st.car}`, W - 14, 44); x.textAlign = 'left';
+  openGame('Nyuszi-ugróka', '<canvas class="gcv" id="gc"></canvas>', G => {
+    const cv = $('#gc', G.g), x = cv.getContext('2d');
+    const imgs = { happy: svgImg(mascot('happy')), wow: svgImg(mascot('wow')) };
+    let W = 0, Hh = 0, GR = 0, s = 1, st = null, raf = 0, hold = false;
+    function size() {
+      const r = G.stage.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1); W = r.width; Hh = r.height;
+      cv.width = W * dpr; cv.height = Hh * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      s = Math.max(.8, Math.min(1.3, Hh / 680)); GR = Hh - 96 * s; if (st) { st.y = Math.min(st.y, GR - BZ()); draw(); }
     }
-    const score = () => Math.floor(st.dist / 40) + st.car * 5;
+    const BZ = () => 66 * s, BX = () => Math.max(40, W * .16);
+    const fresh = () => ({ y: GR - BZ(), vy: 0, jumps: 0, holdT: 0, sp: 300 * s, dist: 0, car: 0, gold: 0, bonus: 0, lives: 3, inv: 0, shield: 0, shake: 0, obs: [], parts: [], pops: [], next: 520 * s, t: null, alive: true, lvl: 1, msg: null, land: 0, air: false, time: 0,
+      clouds: Array.from({ length: 5 }, (_, i) => [i * W / 4 + Math.random() * 60, 40 + Math.random() * Hh * .25, .6 + Math.random() * .6]),
+      stars: Array.from({ length: 40 }, () => [Math.random() * W, Math.random() * Hh * .55, Math.random() * 1.6 + .4]) });
+    const score = () => Math.floor(st.dist / (22 * s)) + st.car * 10 + st.gold * 50 + st.bonus;
+    function pal() {
+      const c = (st ? st.dist : 0) / (5200 * s), i = Math.floor(c) % 4, t = c - Math.floor(c), a = SKY[i], b = SKY[(i + 1) % 4], k = t < .7 ? 0 : (t - .7) / .3;
+      return [0, 1, 2, 3].map(j => mixC(a[j], b[j], k)).concat([i === 2 ? 1 - k : i === 1 ? k : 0]);
+    }
+    function hill(off, amp, base, col, par) {
+      x.fillStyle = col; x.beginPath(); x.moveTo(0, Hh);
+      for (let px = 0; px <= W + 12; px += 12) { const w = px + off * par; x.lineTo(px, base - (Math.sin(w / (170 * s)) * .6 + Math.sin(w / (77 * s) + 1.3) * .4) * amp - amp); }
+      x.lineTo(W, Hh); x.closePath(); x.fill();
+    }
+    function star5(cx, cy, r, col) { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); }
+    function heartP(cx, cy, r, col) { x.fillStyle = col; x.beginPath(); x.moveTo(cx, cy + r * .9); x.bezierCurveTo(cx - r * 1.6, cy - r * .2, cx - r * .6, cy - r * 1.3, cx, cy - r * .4); x.bezierCurveTo(cx + r * .6, cy - r * 1.3, cx + r * 1.6, cy - r * .2, cx, cy + r * .9); x.fill(); }
+    function drawObj(o) {
+      const T = st.time;
+      if (o.k === 'b') {
+        const h = o.h, w = o.w; x.fillStyle = '#7da35f'; x.fillRect(o.x + w * .38, o.y + h * .45, w * .24, h * .55);
+        x.fillStyle = '#3f7a3a'; [[.25, .42, .3], [.72, .38, .32], [.5, .22, .3], [.3, .2, .22], [.7, .16, .2]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(o.x + w * dx, o.y + h * dy, w * r, 0, 7); x.fill(); });
+        x.fillStyle = '#5a9a4e'; [[.4, .3, .1], [.62, .24, .08]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(o.x + w * dx, o.y + h * dy, w * r, 0, 7); x.fill(); });
+        x.fillStyle = '#2c1a20'; x.beginPath(); x.arc(o.x + w * .4, o.y + h * .5, 2, 0, 7); x.arc(o.x + w * .62, o.y + h * .5, 2, 0, 7); x.fill();
+      } else if (o.k === 'bee') {
+        const cy = o.y + Math.sin(T * 5 + o.ph) * 12 * s, cx = o.x + o.w / 2; o.cy = cy;
+        x.fillStyle = 'rgba(255,255,255,.75)'; const fl = Math.sin(T * 40) * .4;
+        x.beginPath(); x.ellipse(cx - 4 * s, cy - 13 * s, 9 * s, 6 * s, -.5 + fl, 0, 7); x.ellipse(cx + 6 * s, cy - 13 * s, 9 * s, 6 * s, .5 - fl, 0, 7); x.fill();
+        x.fillStyle = '#f2c14e'; x.beginPath(); x.ellipse(cx, cy, 17 * s, 12 * s, 0, 0, 7); x.fill();
+        x.save(); x.clip(); x.fillStyle = '#3c1628'; for (let i = -1; i <= 1; i++) x.fillRect(cx + i * 9 * s - 2.5 * s, cy - 14 * s, 5 * s, 28 * s); x.restore();
+        x.fillStyle = '#3c1628'; x.beginPath(); x.arc(cx - 11 * s, cy - 3 * s, 2.2 * s, 0, 7); x.fill();
+      } else if (o.k === 'c' || o.k === 'g') {
+        const bob = Math.sin(T * 4 + o.x / 50) * 3; x.save(); x.translate(o.x + o.w / 2, o.y + o.h / 2 + bob); x.rotate(.45); const k = s * 1.15;
+        if (o.k === 'g') { x.shadowColor = '#ffd76a'; x.shadowBlur = 16; }
+        x.fillStyle = o.k === 'g' ? '#f3c24a' : '#ee8a3c'; x.beginPath(); x.moveTo(-7 * k, -10 * k); x.quadraticCurveTo(0, -13 * k, 7 * k, -10 * k); x.lineTo(0, 15 * k); x.closePath(); x.fill(); x.shadowBlur = 0;
+        x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(-4 * k, -3 * k); x.lineTo(1 * k, -2 * k); x.moveTo(-2 * k, 4 * k); x.lineTo(2 * k, 4.5 * k); x.stroke();
+        x.fillStyle = '#5f9a4c'; x.fillRect(-5 * k, -17 * k, 3 * k, 8 * k); x.fillRect(1 * k, -18 * k, 3 * k, 9 * k); x.restore();
+      } else if (o.k === 'h') { const p = 1 + Math.sin(T * 6) * .08; heartP(o.x + o.w / 2, o.y + o.h / 2, 11 * s * p, '#e0476b'); }
+      else if (o.k === 's') { x.save(); x.shadowColor = '#ffe27a'; x.shadowBlur = 18; star5(o.x + o.w / 2, o.y + o.h / 2, 14 * s * (1 + Math.sin(T * 7) * .1), '#f5c842'); x.restore(); }
+    }
+    function draw() {
+      if (!st) return; const [s0, s1, h1, h2, night] = pal(), T = st.time;
+      x.save(); if (st.shake > 0) x.translate((Math.random() - .5) * 10 * st.shake, (Math.random() - .5) * 10 * st.shake);
+      const g = x.createLinearGradient(0, 0, 0, GR); g.addColorStop(0, s0); g.addColorStop(1, s1); x.fillStyle = g; x.fillRect(-10, -10, W + 20, Hh + 20);
+      if (night > .05) { x.fillStyle = `rgba(255,255,255,${night * .9})`; for (const [sx, sy, r] of st.stars) { x.globalAlpha = night * (.5 + .5 * Math.sin(T * 2 + sx)); x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill(); } x.globalAlpha = 1; }
+      const c = st.dist / (5200 * s) % 4, sunY = GR * .18 + (c % 1) * GR * .5;
+      if (c < 2) { x.fillStyle = c < 1 ? 'rgba(255,230,150,.95)' : 'rgba(255,180,120,.95)'; x.beginPath(); x.arc(W * .78, c < 1 ? GR * .2 : sunY, 30 * s, 0, 7); x.fill(); }
+      else if (c < 3) { x.fillStyle = 'rgba(250,245,230,.95)'; x.beginPath(); x.arc(W * .78, GR * .18, 24 * s, 0, 7); x.fill(); x.fillStyle = s0; x.beginPath(); x.arc(W * .78 + 10 * s, GR * .18 - 6 * s, 20 * s, 0, 7); x.fill(); }
+      x.fillStyle = `rgba(255,255,255,${.85 - night * .55})`;
+      for (const [cx2, cy2, k] of st.clouds) { x.beginPath(); x.arc(cx2, cy2, 16 * k * s, 0, 7); x.arc(cx2 + 20 * k * s, cy2 - 7 * k * s, 21 * k * s, 0, 7); x.arc(cx2 + 42 * k * s, cy2, 16 * k * s, 0, 7); x.fill(); }
+      hill(st.dist, 46 * s, GR - 40 * s, h1, .2); hill(st.dist + 999, 26 * s, GR - 6 * s, h2, .5);
+      x.fillStyle = night > .5 ? '#3d5a3a' : '#9bcf86'; x.fillRect(0, GR, W, 14 * s); x.fillStyle = night > .5 ? '#3a2f2a' : '#c9a27a'; x.fillRect(0, GR + 14 * s, W, Hh - GR);
+      x.fillStyle = night > .5 ? '#4c6d48' : '#7fbf6b'; const off = st.dist % (26 * s); for (let i = -off; i < W; i += 26 * s) { x.beginPath(); x.moveTo(i, GR); x.lineTo(i + 5 * s, GR - 8 * s); x.lineTo(i + 10 * s, GR); x.fill(); }
+      x.fillStyle = 'rgba(0,0,0,.07)'; const off2 = (st.dist * 1.1) % (70 * s); for (let i = -off2; i < W; i += 70 * s) x.fillRect(i, GR + 30 * s, 26 * s, 6 * s);
+      for (const o of st.obs) drawObj(o);
+      for (const p of st.parts) { x.globalAlpha = Math.max(0, p.l); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); } x.globalAlpha = 1;
+      const bz = BZ(), bx = BX(), sh = Math.max(0, 1 - (GR - bz - st.y) / (220 * s));
+      x.fillStyle = `rgba(40,20,30,${.18 * sh})`; x.beginPath(); x.ellipse(bx + bz / 2, GR + 2, bz * .36 * sh + 4, 5 * s, 0, 0, 7); x.fill();
+      if (!(st.inv > 0 && Math.floor(st.inv * 12) % 2)) {
+        x.save(); x.translate(bx + bz / 2, st.y + bz / 2); x.rotate(st.air ? Math.max(-.35, Math.min(.3, st.vy / 2400)) : Math.sin(st.dist / (14 * s)) * .05);
+        const sq = st.land > 0 ? st.land / .12 : 0; x.scale(1 + sq * .12, 1 - sq * .14);
+        const im = st.alive ? imgs.happy : imgs.wow; if (im.complete) x.drawImage(im, -bz / 2, -bz / 2, bz, bz);
+        x.restore();
+        if (st.shield > 0) { x.save(); x.strokeStyle = `hsla(${(T * 300) % 360},90%,65%,${st.shield < 1.5 ? .4 + .4 * Math.sin(T * 20) : .85})`; x.lineWidth = 4; x.beginPath(); x.arc(bx + bz / 2, st.y + bz / 2, bz * .62, 0, 7); x.stroke(); x.restore(); }
+      }
+      x.textAlign = 'center';
+      for (const p of st.pops) { x.globalAlpha = Math.max(0, p.l); x.fillStyle = p.c || '#6e1f3a'; x.font = `800 ${Math.round(17 * s)}px "Plus Jakarta Sans",sans-serif`; x.fillText(p.t, p.x, p.y); } x.globalAlpha = 1;
+      if (st.msg && st.msg.l > 0) { x.globalAlpha = Math.min(1, st.msg.l); x.fillStyle = night > .5 ? '#fff' : '#6e1f3a'; x.font = `600 ${Math.round(34 * s)}px Fraunces,serif`; x.fillText(st.msg.t, W / 2, Hh * .3); x.globalAlpha = 1; }
+      x.restore();
+    }
+    function burst(px, py, col, n = 10, sp = 160) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.4 + Math.random()) * s; st.parts.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * s, l: .7 + Math.random() * .4, r: (2 + Math.random() * 3) * s, c: col }); } }
+    const pop = (t, px, py, c) => st.pops.push({ t, x: px, y: py, l: 1, c });
+    function spawn() {
+      const lv = st.lvl, r = Math.random(), sx = W + 30;
+      const carrots = (n, y0, arc) => { for (let i = 0; i < n; i++) st.obs.push({ k: 'c', x: sx + i * 34 * s, y: y0 - (arc ? Math.sin(i / (n - 1 || 1) * Math.PI) * 60 * s : 0), w: 24 * s, h: 30 * s }); };
+      if (r < .06 + lv * .004) st.obs.push({ k: 'g', x: sx, y: GR - (110 + Math.random() * 90) * s, w: 26 * s, h: 32 * s });
+      else if (r < .1 && st.lives < 3) st.obs.push({ k: 'h', x: sx, y: GR - (120 + Math.random() * 70) * s, w: 26 * s, h: 26 * s });
+      else if (r < .13 && st.shield <= 0) st.obs.push({ k: 's', x: sx, y: GR - (130 + Math.random() * 60) * s, w: 30 * s, h: 30 * s });
+      else if (r < .38) carrots(3 + Math.floor(Math.random() * 3), GR - (50 + Math.random() * 70) * s, Math.random() < .5);
+      else if (r < .52 && lv >= 2) st.obs.push({ k: 'bee', x: sx, y: GR - (95 + Math.random() * 55) * s, w: 34 * s, h: 26 * s, ph: Math.random() * 6 });
+      else {
+        const big = Math.random() < .3 + lv * .05, w = (big ? 48 : 36) * s, h = (big ? 58 : 42) * s;
+        st.obs.push({ k: 'b', x: sx, y: GR - h, w, h });
+        if (lv >= 3 && Math.random() < .3) st.obs.push({ k: 'b', x: sx + w - 4 * s, y: GR - 42 * s, w: 36 * s, h: 42 * s });
+        if (Math.random() < .45) carrots(3, GR - h - 70 * s, true);
+      }
+      st.next = (250 + Math.random() * 280) * s + st.sp * .42;
+    }
+    function hit(o) {
+      if (st.shield > 0) { o.gone = true; burst(o.x + o.w / 2, o.y + o.h / 2, '#7da35f', 14, 220); st.bonus += 15; pop('+15', o.x, o.y, '#5f8f77'); vib(15); return; }
+      if (st.inv > 0) return;
+      st.lives--; st.inv = 1.4; st.shake = .5; vib(80); burst(BX() + BZ() / 2, st.y + BZ() / 2, '#e0476b', 12);
+      if (st.lives <= 0) over();
+    }
     function step(t) {
-      if (!cv.isConnected || !st || !st.alive) return;
-      const dt = Math.min(.035, st.t == null ? 0 : (t - st.t) / 1000); st.t = t;
-      st.sp = Math.min(560, st.sp + 9 * dt); const dx = st.sp * dt; st.dist += dx;
-      st.vy += 2500 * dt; st.y += st.vy * dt; if (st.y >= G - 46) { st.y = G - 46; st.vy = 0; st.jumps = 0; }
-      for (const c of st.clouds) { c[0] -= dx * .25; if (c[0] < -70) c[0] = W + 20 + Math.random() * 60; }
-      st.next -= dx;
-      if (st.next <= 0) {
-        if (Math.random() < .35) st.obs.push({ k: 'c', x: W + 10, y: G - 70 - Math.random() * 70, w: 22, h: 26 });
-        else st.obs.push({ k: 'b', x: W + 10, y: G - 34, w: 30, h: 34 });
-        st.next = 200 + Math.random() * 260 + st.sp * .25;
+      raf = 0; if (!G.alive || !st || !st.alive || G.paused) return;
+      const dt = Math.min(.034, st.t == null ? 0 : (t - st.t) / 1000); st.t = t; st.time += dt;
+      st.sp = Math.min(800 * s, 300 * s + st.dist * .011); const dx = st.sp * dt; st.dist += dx;
+      let gr = 2900 * s; if (hold && st.vy < 0 && st.holdT < .2) { gr *= .42; st.holdT += dt; }
+      st.vy += gr * dt; st.y += st.vy * dt;
+      if (st.y >= GR - BZ()) { if (st.air) { st.land = .12; burst(BX() + BZ() / 2, GR, 'rgba(160,120,90,.6)', 6, 90); } st.y = GR - BZ(); st.vy = 0; st.jumps = 0; st.air = false; }
+      st.land = Math.max(0, st.land - dt); st.inv = Math.max(0, st.inv - dt); st.shake = Math.max(0, st.shake - dt * 1.6);
+      if (st.shield > 0) st.shield -= dt;
+      for (const c of st.clouds) { c[0] -= dx * .15 * c[2]; if (c[0] < -90 * s) { c[0] = W + 20 + Math.random() * 80; c[1] = 40 + Math.random() * Hh * .25; } }
+      st.next -= dx; if (st.next <= 0) spawn();
+      for (const o of st.obs) o.x -= dx * (o.k === 'bee' ? 1.18 : 1);
+      const bx = BX() + 12 * s, by = st.y + 10 * s, bw = BZ() - 24 * s, bh = BZ() - 14 * s;
+      for (const o of st.obs) {
+        if (o.gone) continue; const oy = o.k === 'bee' ? (o.cy || o.y) - o.h / 2 : o.y;
+        if (bx < o.x + o.w - 5 * s && bx + bw > o.x + 5 * s && by < oy + o.h - 4 * s && by + bh > oy + 4 * s) {
+          if (o.k === 'c') { o.gone = true; st.car++; burst(o.x + 10, o.y + 10, '#ee8a3c', 6, 100); pop('+10', o.x + 10, o.y); }
+          else if (o.k === 'g') { o.gone = true; st.gold++; burst(o.x + 10, o.y + 10, '#f3c24a', 16, 180); pop('+50', o.x + 10, o.y, '#b8860b'); vib(20); }
+          else if (o.k === 'h') { o.gone = true; st.lives = Math.min(3, st.lives + 1); burst(o.x + 10, o.y + 10, '#e0476b', 12); pop('+1 élet', o.x + 10, o.y, '#e0476b'); }
+          else if (o.k === 's') { o.gone = true; st.shield = 6; burst(o.x + 10, o.y + 10, '#f5c842', 18, 200); pop('Pajzs!', o.x + 10, o.y, '#b8860b'); }
+          else hit(o);
+          if (!st.alive) return;
+        }
       }
-      for (const o of st.obs) o.x -= dx;
-      st.obs = st.obs.filter(o => o.x > -40 && !o.got);
-      const bx = 44, by = st.y + 8, bw = 34, bh = 36;
-      for (const o of st.obs) if (bx < o.x + o.w - 4 && bx + bw > o.x + 4 && by < o.y + o.h - 2 && by + bh > o.y + 4) {
-        if (o.k === 'c') { o.got = true; st.car++; } else { over(); return; }
-      }
-      draw(); requestAnimationFrame(step);
+      st.obs = st.obs.filter(o => o.x > -80 && !o.gone);
+      for (const p of st.parts) { p.x += (p.vx - dx * 30) * dt; p.y += p.vy * dt; p.vy += 500 * s * dt; p.l -= dt * 1.4; }
+      st.parts = st.parts.filter(p => p.l > 0);
+      for (const p of st.pops) { p.y -= 50 * dt; p.x -= dx * .3; p.l -= dt * 1.2; } st.pops = st.pops.filter(p => p.l > 0);
+      const sc = score(), lv = 1 + Math.floor(sc / 600); if (lv > st.lvl) { st.lvl = lv; st.msg = { t: `${lv}. szint!`, l: 1.6 }; vib(20); }
+      if (st.msg) st.msg.l -= dt;
+      G.stats(`<span class="gs"><b>${sc}</b><small>pont</small></span><span class="gs">${ic('carrot', 'width="16"')}<b>${st.car + st.gold}</b></span>${hearts(st.lives)}`);
+      draw(); raf = requestAnimationFrame(step);
     }
     function over() {
-      st.alive = false; draw(); const sc = score(), best = GS().jump || 0, rec = sc > best;
-      if (rec) { GS().jump = sc; save(); if (sc > 0) confetti(); }
-      $('#gov', s).innerHTML = `<b>${rec && sc > 0 ? 'Új rekord!' : 'Hoppá, brokkoli!'}</b><span>${sc} pont · ${st.car} répa${rec ? '' : ` · rekord: ${best}`}</span><button class="btn pri" id="gGo">Még egyszer</button>`;
-      $('#gov', s).classList.remove('off'); $('#gGo', s).onclick = start; $('#gInfo', s).textContent = `Rekord: ${GS().jump || 0}`;
+      st.alive = false; G.run(false); draw(); const sc = score(), best = GS().jump || 0, rec = sc > best && sc > 0;
+      if (rec) GS().jump = sc; GS().jumpCar = (GS().jumpCar || 0) + st.car + st.gold; bumpPlay('jump'); save();
+      setTimeout(() => G.alive && endPanel(G, { rec, title: rec ? 'Szuper futás!' : pick(['Hoppá, brokkoli!', 'Ez fájt egy kicsit…', 'Nyuszi elfáradt']), sub: `${st.lvl}. szintig jutottál.`,
+        stats: [[sc, 'pont'], [st.car + st.gold, 'répa'], [Math.floor(st.dist / (40 * s)) + ' m', 'táv'], [GS().jump || 0, 'rekord']],
+        extra: `<p class="gsmall">Eddig összesen ${GS().jumpCar} répát gyűjtöttél.</p>` }), 500);
     }
-    function start() { st = reset(); $('#gov', s).classList.add('off'); requestAnimationFrame(step); }
-    const jump = e => { if (!st || !st.alive || e.target.closest('button')) return; e.preventDefault(); if (st.jumps < 2) { st.vy = st.jumps ? -720 : -860; st.jumps++; } };
-    wrap.addEventListener('pointerdown', jump);
-    $('#gGo', s).onclick = start; st = reset(); img.onload = draw; draw();
-  }));
+    function start() { st = fresh(); st.y = GR - BZ(); G.run(true); G.paused = false; hold = false; cancelAnimationFrame(raf); raf = requestAnimationFrame(step); }
+    G.onStart = start; G.onPause = () => { cancelAnimationFrame(raf); raf = 0; }; G.onResume = () => { st.t = null; raf = requestAnimationFrame(step); };
+    G.onExit = () => { cancelAnimationFrame(raf); removeEventListener('resize', size); removeEventListener('keydown', key); removeEventListener('keyup', keyU); };
+    const jump = () => { if (!st || !st.alive || !G.running || G.paused) return; hold = true; if (st.jumps < 2) { st.vy = (st.jumps ? -820 : -900) * s; st.holdT = 0; st.jumps++; st.air = true; if (st.jumps === 2) burst(BX() + BZ() / 2, st.y + BZ(), 'rgba(255,255,255,.9)', 8, 120); } };
+    G.stage.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => G.stage.addEventListener(ev, () => { hold = false; }));
+    const key = e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) jump(); } };
+    const keyU = e => { if (e.code === 'Space' || e.key === 'ArrowUp') hold = false; };
+    addEventListener('keydown', key); addEventListener('keyup', keyU);
+    addEventListener('resize', size); size(); st = fresh(); imgs.happy.onload = draw; draw();
+    G.panel(`<b class="gt">Nyuszi-ugróka</b><p>Koppints az ugráshoz, tartsd nyomva, hogy magasabbra ugorjon. A levegőben még egyszer ugorhat.</p>
+      ${legend([[ic('carrot', 'width="18" style="color:#ee8a3c"'), 'Répa: +10 pont'], [ic('carrot', 'width="18" style="color:#d9a520"'), 'Aranyrépa: +50 pont'], [HEART_F.replace('width="16" height="16"', 'width="18" height="18" style="color:#e0476b"'), 'Szív: +1 élet (max 3)'], [ic('star', 'width="18" style="color:#d9a520"'), 'Csillag: 6 mp pajzs, mindenen átrohansz'], ['🥦', 'Brokkoli és méhecske: kerüld el!']])}
+      <p class="gsmall">Rekord: ${GS().jump || 0} pont. Minél tovább futsz, annál gyorsabb, és jön az este is.</p>
+      <div class="gbtns"><button class="btn pri" data-gx="start">Indulás</button></div>`);
+  });
 }
 
-/* --- Game 2: Cica-reflex --- */
-function catFace(col, ink = '#3c1628') {
-  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 22L10 6l14 9M48 22l2-16-14 9" fill="${col}"/><path d="M14 18l-1-8 7 5M46 18l1-8-7 5" fill="#f4a9b8"/><ellipse cx="30" cy="34" rx="21" ry="19" fill="${col}"/>
-    <ellipse cx="22" cy="31" rx="3" ry="4" fill="${ink}"/><ellipse cx="38" cy="31" rx="3" ry="4" fill="${ink}"/><circle cx="23" cy="29.6" r="1" fill="#fff"/><circle cx="39" cy="29.6" r="1" fill="#fff"/>
-    <path d="M28 38h4l-2 2.2z" fill="#e27f95"/><path d="M30 40.5q-2.5 3-5 1M30 40.5q2.5 3 5 1" stroke="${ink}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M8 36h9M8 40l9-1.5M52 36h-9M52 40l-9-1.5" stroke="${ink}" stroke-width=".9" opacity=".5"/></svg>`;
+/* --- Game 2: Cica-etetés --- */
+function catFace(col, ink = '#3c1628', mood = 'n') {
+  const eyes = mood === 'h' ? `<path d="M18.5 31q3.5-4 7 0M34.5 31q3.5-4 7 0" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="22" cy="31" rx="3" ry="4" fill="${ink}"/><ellipse cx="38" cy="31" rx="3" ry="4" fill="${ink}"/><circle cx="23" cy="29.6" r="1" fill="#fff"/><circle cx="39" cy="29.6" r="1" fill="#fff"/>`;
+  const mouth = mood === 'h' ? `<path d="M25 39q5 6 10 0z" fill="#e27f95"/>` : `<path d="M30 40.5q-2.5 3-5 1M30 40.5q2.5 3 5 1" stroke="${ink}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 22L10 6l14 9M48 22l2-16-14 9" fill="${col}"/><path d="M14 18l-1-8 7 5M46 18l1-8-7 5" fill="#f4a9b8"/><ellipse cx="30" cy="34" rx="21" ry="19" fill="${col}"/>${eyes}
+    <path d="M28 38h4l-2 2.2z" fill="#e27f95"/>${mouth}<path d="M8 36h9M8 40l9-1.5M52 36h-9M52 40l-9-1.5" stroke="${ink}" stroke-width=".9" opacity=".5"/>${mood === 'h' ? '<circle cx="17" cy="38" r="3" fill="#f4a9b8" opacity=".7"/><circle cx="43" cy="38" r="3" fill="#f4a9b8" opacity=".7"/>' : ''}</svg>`;
 }
 const CUKE = '<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(-35 30 30)"><rect x="9" y="22" width="42" height="16" rx="8" fill="#5f9a4c"/><rect x="12" y="25" width="36" height="5" rx="2.5" fill="#86bf6c"/><circle cx="20" cy="33" r="1.2" fill="#2f5d2a"/><circle cx="32" cy="34" r="1.2" fill="#2f5d2a"/><circle cx="42" cy="32" r="1.2" fill="#2f5d2a"/></g></svg>';
+const FISH = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 12q12-12 26 0q-14 12-26 0z" fill="#f3c24a"/><path d="M28 12l9-7v14z" fill="#e0a83a"/><circle cx="11" cy="10" r="1.8" fill="#3c1628"/></svg>';
+const CLOCK = `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="32" r="20" fill="#fff" stroke="#6f93c7" stroke-width="5"/><path d="M30 20v12l8 5" stroke="#3c1628" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="25" y="5" width="10" height="6" rx="2" fill="#6f93c7"/></svg>`;
 function gameCats() {
   const cats = catsL().length ? catsL() : [{ id: 'yuki', name: 'Yuki' }, { id: 'hina', name: 'Hina' }];
-  const COL = ['#f3ece4', '#b9aeb4', '#e9b27a', '#8b7a74'];
-  sheet(`${head('Cica-reflex', 'play')}<div class="cbar2"><span id="cScore">0 pont</span><i><b id="cTime"></b></i><span id="cLeft">30 mp</span></div>
-    <div class="gwrap"><div class="cgrid" id="cg">${Array.from({ length: 9 }, (_, i) => `<button class="hole" data-i="${i}" aria-label="Kosár ${i + 1}"><span class="bask"></span></button>`).join('')}</div>
-    <div class="gov" id="gov"><b>Etesd meg a cicákat!</b><span>Koppints ${esc(cats.map(c => c.name).join(' és '))} fejére, amikor kikukucskál. Az uborkát hagyd, attól megijednek!</span><button class="btn pri" id="gGo">Indulás</button></div></div>
-    <p class="note" id="gInfo" style="text-align:center">Rekord: ${GS().cats || 0}</p>`, glassy(s => {
-    const holes = $$('.hole', s), cg = $('#cg', s); let sc = 0, end = 0, live = false, tm = null;
-    const setSc = () => { $('#cScore', s).textContent = `${sc} pont`; };
-    function pop() {
-      if (!live || !cg.isConnected) { live = false; return; }
-      const free = holes.filter(h => !h.dataset.k); if (free.length) {
-        const h = pick(free), cuke = Math.random() < .14, c = pick(cats), ci = cats.indexOf(c);
-        h.dataset.k = cuke ? 'u' : 'c'; h.insertAdjacentHTML('afterbegin', `<span class="pop">${cuke ? CUKE : catFace(COL[ci % COL.length])}${cuke ? '' : `<small>${esc(c.name)}</small>`}</span>`);
-        const left = Math.max(0, end - Date.now()), stay = 550 + left / 30000 * 650;
-        h._t = setTimeout(() => hide(h), stay);
-      }
-      tm = setTimeout(pop, 300 + Math.random() * 380 * (0.5 + (end - Date.now()) / 60000));
+  const COL = ['#f3ece4', '#b9aeb4', '#e9b27a', '#8b7a74'], DUR = 45000;
+  openGame('Cica-etetés', `<div class="ctime"><i id="cT"></i><span id="cL"></span></div><div class="cgrid2" id="cg">${Array.from({ length: 12 }, (_, i) => `<button class="hole2" data-i="${i}" aria-label="Kosár ${i + 1}"><span class="mound"></span><span class="bask"></span></button>`).join('')}</div><div class="ccombo" id="cC"></div>`, G => {
+    const holes = $$('.hole2', G.g); let st = null, raf = 0;
+    const fresh = () => ({ sc: 0, lives: 3, combo: 0, best: 0, hits: 0, miss: 0, bad: 0, fed: {}, clock: 0, left: DUR, nextPop: 600, t: null, on: true });
+    const mult = () => Math.min(5, 1 + Math.floor(st.combo / 5));
+    function hud() { G.stats(`<span class="gs"><b>${st.sc}</b><small>pont</small></span><span class="gs gmult ${mult() > 1 ? 'hot' : ''}">×${mult()}</span>${hearts(st.lives)}`); }
+    function show(h, k, extra) {
+      const c = pick(cats), ci = cats.indexOf(c), p = st.clock / DUR;
+      const stay = k === 'u' ? 1500 - p * 300 : k === 't' ? 1300 : (k === 'h' ? 800 : 1250) - p * 520;
+      h.dataset.k = k; h.dataset.cat = c.name; h._exp = st.clock + stay;
+      const art = k === 'u' ? CUKE : k === 't' ? CLOCK : catFace(COL[ci % COL.length]);
+      h.insertAdjacentHTML('afterbegin', `<span class="pop2 ${k}">${art}${k === 'c' || k === 'h' ? `<small>${esc(c.name)}</small>` : ''}${k === 'h' ? `<span class="bubble">${FISH}</span>` : ''}</span>`);
     }
-    function hide(h) { clearTimeout(h._t); const p = $('.pop', h); if (p) p.remove(); delete h.dataset.k; }
-    function tick() {
-      if (!cg.isConnected) { live = false; clearTimeout(tm); return; } const left = Math.max(0, end - Date.now());
-      $('#cTime', s).style.width = (left / 300) + '%'; $('#cLeft', s).textContent = Math.ceil(left / 1000) + ' mp';
-      if (left <= 0) return finish(); requestAnimationFrame(tick);
+    function hide(h, eaten) {
+      const p = $('.pop2', h); if (p) { if (eaten) { p.classList.add('eat'); setTimeout(() => p.remove(), 260); } else { p.classList.add('down'); setTimeout(() => p.remove(), 160); } }
+      delete h.dataset.k; h._exp = 0;
+    }
+    function fx(h, t, bad) { h.insertAdjacentHTML('beforeend', `<em class="fx ${bad ? 'bad' : ''}">${t}</em>`); const f = h.lastElementChild; setTimeout(() => f.remove(), 650); }
+    function tick(t) {
+      raf = 0; if (!G.alive || !st || !st.on || G.paused) return;
+      const dt = st.t == null ? 0 : Math.min(60, t - st.t); st.t = t; st.clock += dt; st.left -= dt;
+      for (const h of holes) if (h.dataset.k && st.clock > h._exp) { if (h.dataset.k === 'c' || h.dataset.k === 'h') { st.miss++; if (st.combo >= 5) fx(h, 'kombó vége', true); st.combo = 0; } hide(h); }
+      if (st.clock >= st.nextPop) {
+        const p = st.clock / DUR, free = holes.filter(h => !h.dataset.k && !$('.pop2', h)), n = Math.random() < .15 + p * .4 ? 2 : 1;
+        for (let i = 0; i < n && free.length; i++) {
+          const h = free.splice(Math.floor(Math.random() * free.length), 1)[0], r = Math.random();
+          show(h, r < .1 + p * .12 ? 'u' : r < .2 + p * .12 ? 'h' : (r < .24 + p * .12 && st.left < 25000) ? 't' : 'c');
+        }
+        st.nextPop = st.clock + (620 - p * 330) * (.7 + Math.random() * .6);
+      }
+      const lt = Math.max(0, st.left); $('#cT', G.g).style.width = (lt / DUR * 100) + '%'; $('#cL', G.g).textContent = Math.ceil(lt / 1000) + ' mp';
+      $('#cT', G.g).classList.toggle('low', lt < 8000);
+      hud(); if (lt <= 0) return finish(); raf = requestAnimationFrame(tick);
     }
     function finish() {
-      live = false; clearTimeout(tm); holes.forEach(hide); const best = GS().cats || 0, rec = sc > best;
-      if (rec) { GS().cats = sc; save(); if (sc > 0) confetti(); }
-      $('#gov', s).innerHTML = `<b>${rec && sc > 0 ? 'Új rekord!' : sc >= 20 ? 'Cicamester!' : 'Szép volt!'}</b><span>${sc} pont${rec ? '' : ` · rekord: ${best}`}. ${esc(cats.map(c => c.name).join(' és '))} jóllakott${cats.length > 1 ? 'ak' : ''}.</span><button class="btn pri" id="gGo">Még egyszer</button>`;
-      $('#gov', s).classList.remove('off'); $('#gGo', s).onclick = start; $('#gInfo', s).textContent = `Rekord: ${GS().cats || 0}`;
+      st.on = false; cancelAnimationFrame(raf); holes.forEach(h => hide(h)); G.run(false);
+      const best = GS().cats || 0, rec = st.sc > best && st.sc > 0; if (rec) GS().cats = st.sc; GS().catsFed = (GS().catsFed || 0) + st.hits; bumpPlay('cats'); save();
+      const acc = st.hits + st.miss + st.bad ? Math.round(st.hits / (st.hits + st.miss + st.bad) * 100) : 0, fed = Object.entries(st.fed);
+      setTimeout(() => G.alive && endPanel(G, { rec, title: st.lives <= 0 ? 'Túl sok uborka!' : st.sc >= 600 ? 'Cicamester!' : 'Jóllaktak!', sub: fed.length ? fed.map(([n, v]) => `${esc(n)}: ${v} falat`).join(' · ') : 'Most senki nem kapott enni, legközelebb jobban megy!',
+        stats: [[st.sc, 'pont'], [st.hits, 'etetés'], ['×' + Math.min(5, 1 + Math.floor(st.best / 5)) + ' / ' + st.best, 'legjobb kombó'], [acc + '%', 'pontosság']],
+        extra: `<p class="gsmall">Rekord: ${GS().cats || 0} pont. Összesen ${GS().catsFed} falatot adtál már.</p>` }), 400);
     }
-    function start() { sc = 0; setSc(); end = Date.now() + 30000; live = true; $('#gov', s).classList.add('off'); pop(); tick(); }
-    $('#cg', s).addEventListener('pointerdown', e => {
-      const h = e.target.closest('.hole'); if (!h || !live || !h.dataset.k) return; e.preventDefault();
-      const k = h.dataset.k; sc = Math.max(0, sc + (k === 'c' ? 1 : -3)); setSc();
-      h.insertAdjacentHTML('beforeend', `<em class="fx ${k === 'u' ? 'bad' : ''}">${k === 'c' ? '+1' : '-3'}</em>`); setTimeout(() => { const f = $('.fx', h); if (f) f.remove(); }, 600);
-      if (k === 'u') try { navigator.vibrate && navigator.vibrate(60); } catch (e2) {}
-      hide(h);
+    function start() { holes.forEach(h => { hide(h); $$('.pop2', h).forEach(p => p.remove()); }); st = fresh(); G.run(true); G.paused = false; hud(); raf = requestAnimationFrame(tick); }
+    G.onStart = start; G.onPause = () => { cancelAnimationFrame(raf); raf = 0; }; G.onResume = () => { st.t = null; raf = requestAnimationFrame(tick); }; G.onExit = () => cancelAnimationFrame(raf);
+    $('#cg', G.g).addEventListener('pointerdown', e => {
+      const h = e.target.closest('.hole2'); if (!h || !st || !st.on || G.paused || !h.dataset.k) return; e.preventDefault(); const k = h.dataset.k;
+      if (k === 'c' || k === 'h') {
+        st.combo++; st.best = Math.max(st.best, st.combo); st.hits++; const pts = (k === 'h' ? 30 : 10) * mult(); st.sc += pts; st.fed[h.dataset.cat] = (st.fed[h.dataset.cat] || 0) + 1;
+        const p = $('.pop2', h), ci = cats.findIndex(c => c.name === h.dataset.cat); if (p) p.innerHTML = catFace(COL[ci % COL.length], '#3c1628', 'h') + '<b class="nyam">nyam!</b>';
+        fx(h, '+' + pts); if (st.combo % 5 === 0) { const cc = $('#cC', G.g); cc.textContent = `Kombó ×${mult()}!`; cc.classList.remove('on'); void cc.offsetWidth; cc.classList.add('on'); vib(25); } hide(h, true);
+      } else if (k === 'u') { st.lives--; st.combo = 0; st.bad++; fx(h, '-1 élet', true); vib(90); G.stage.classList.remove('shake'); void G.stage.offsetWidth; G.stage.classList.add('shake'); hide(h); if (st.lives <= 0) { hud(); return finish(); } }
+      else if (k === 't') { st.left = Math.min(DUR, st.left + 5000); fx(h, '+5 mp'); hide(h, true); }
+      hud();
     });
-    $('#gGo', s).onclick = start;
-  }));
+    G.panel(`<b class="gt">Cica-etetés</b><p>${esc(cats.map(c => c.name).join(' és '))} éhes! Koppints a cicára, amikor kikukucskál a kosárból. 45 másodperced van.</p>
+      ${legend([[catFace(COL[0]), 'Cica: +10 pont'], [FISH, 'Halat kér: +30 pont, de gyorsan bújik'], [CLOCK, 'Óra: +5 másodperc'], [CUKE, 'Uborka: ijesztő, -1 élet!']])}
+      <p class="gsmall">Minden 5. egymás utáni etetés növeli a szorzót (max ×5). Ha egy cica éhesen bújik vissza, a kombó elvész. Rekord: ${GS().cats || 0}</p>
+      <div class="gbtns"><button class="btn pri" data-gx="start">Indulás</button></div>`);
+  });
 }
 
-/* --- Game 3: Melyik a több kalória? --- */
+/* --- Game 3: Melyik a több? --- */
+const KMODES = { kcal: ['Kalória', 'kcal', 'kcal'], p: ['Fehérje', 'p', 'g fehérje'], c: ['Szénhidrát', 'c', 'g szénhidrát'] };
+const KCOL = ['#9b3553', '#c97b63', '#c99a5c', '#5f8f77', '#6f93c7', '#8c6b9e', '#b0476a'];
 function gameKcal() {
-  const F = D.foods.filter(f => f.kcal > 0 && f.name);
-  sheet(`${head('Melyik a több?', 'play')}<p class="note" style="margin-top:0;text-align:center">Melyiknek több a kalóriája 100 grammban?</p>
-    <div id="kq"></div><p class="note" id="gInfo" style="text-align:center">Legjobb sorozat: ${GS().kcal || 0}</p>`, glassy(s => {
-    let streak = 0, lock = false; const kq = $('#kq', s);
-    function round() {
-      let a, b, n = 0; do { a = pick(F); b = pick(F); n++; } while (n < 200 && (a === b || Math.abs(a.kcal - b.kcal) / Math.max(a.kcal, b.kcal) < .15));
-      $('#kq', s).innerHTML = `<div class="kstreak">Sorozat: <b>${streak}</b></div><div class="kpair">${[a, b].map((f, i) => `<button class="kopt" data-i="${i}"><b>${esc(f.name)}</b><small>100 g</small><span class="kv"></span></button>`).join('<span class="kvs">vagy</span>')}</div>`;
-      const opts = $$('.kopt', s), pair = [a, b];
-      opts.forEach(o => o.onclick = () => {
-        if (lock) return; lock = true;
-        const i = +o.dataset.i, ok = pair[i].kcal >= pair[1 - i].kcal;
-        opts.forEach((p, j) => { $('.kv', p).textContent = `${fmt(pair[j].kcal)} kcal`; p.classList.add(pair[j].kcal >= pair[1 - j].kcal ? 'win' : 'lose'); });
-        o.classList.add(ok ? 'right' : 'wrong');
-        setTimeout(() => {
-          lock = false; if (!kq.isConnected) return;
-          if (ok) { streak++; if (streak % 10 === 0) confetti(); round(); return; }
-          const best = GS().kcal || 0, rec = streak > best; if (rec) { GS().kcal = streak; save(); if (streak > 2) confetti(); }
-          const big = pair[0].kcal >= pair[1].kcal ? pair[0] : pair[1], sm = big === pair[0] ? pair[1] : pair[0];
-          $('#kq', s).innerHTML = `<div class="gov static"><b>${rec && streak > 0 ? 'Új rekord!' : 'Majdnem!'}</b><span>${streak} helyes tipp egymás után${rec ? '' : ` · legjobb: ${best}`}.<br>A(z) ${esc(big.name.toLowerCase())} ${fmt(big.kcal)} kcal, a(z) ${esc(sm.name.toLowerCase())} ${fmt(sm.kcal)} kcal 100 grammban.</span><button class="btn pri" id="gGo">Új kör</button></div>`;
-          $('#gGo', s).onclick = () => { streak = 0; round(); }; $('#gInfo', s).textContent = `Legjobb sorozat: ${GS().kcal || 0}`;
-        }, ok ? 750 : 1300);
-      });
+  openGame('Melyik a több?', `<div class="ktimer"><i id="kT"></i></div><div class="kq2" id="kq"></div>`, G => {
+    let st = null, raf = 0, mode = 'kcal';
+    const F = () => D.foods.filter(f => f.name && f.kcal > 0 && typeof f[KMODES[mode][1]] === 'number');
+    const val = f => +f[KMODES[mode][1]] || 0, unit = () => KMODES[mode][2];
+    const fresh = () => ({ q: 0, sc: 0, lives: 3, streak: 0, best: 0, ok: 0, recent: [], misses: [], lock: false, tl: 8000, t: null });
+    const QT = () => Math.max(4500, 8000 - st.q * 120);
+    function hud() { G.stats(`<span class="gs"><b>${st.sc}</b><small>pont</small></span><span class="gs">${ic('flame', 'width="16"')}<b>${st.streak}</b></span>${hearts(st.lives)}`); }
+    function pair() {
+      const L = F(), thr = Math.max(.1, .55 - st.q * .03); let a, b, n = 0;
+      do { a = pick(L); b = pick(L); n++; const va = val(a), vb = val(b), m = Math.max(va, vb), rd = m ? Math.abs(va - vb) / m : 0; if (a !== b && rd >= thr && rd < thr + .4 && !st.recent.includes(a.name) && !st.recent.includes(b.name)) break; } while (n < 400);
+      st.recent = st.recent.concat([a.name, b.name]).slice(-24); return [a, b];
     }
-    round();
+    const card = (f, i) => { const h = [...f.name].reduce((s2, ch) => s2 + ch.charCodeAt(0), 0), col = KCOL[h % KCOL.length];
+      return `<button class="kc" data-i="${i}"><span class="kmono" style="background:${col}1f;color:${col}">${esc(f.name.trim()[0].toUpperCase())}</span><b>${esc(f.name)}</b><small>100 grammban</small><span class="kval">?</span></button>`; };
+    function round() {
+      if (!G.alive) return; st.cur = pair(); st.lock = false; st.tl = QT(); st.t = null;
+      $('#kq', G.g).innerHTML = `${card(st.cur[0], 0)}<span class="kvs2">vagy</span>${card(st.cur[1], 1)}<p class="kask">Melyikben van több <b>${KMODES[mode][0].toLowerCase()}</b>?</p>`;
+      $$('.kc', G.g).forEach(b => b.onclick = () => answer(+b.dataset.i)); hud(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    }
+    function tick(t) {
+      raf = 0; if (!G.alive || !st || st.lock || G.paused) return; const dt = st.t == null ? 0 : Math.min(60, t - st.t); st.t = t; st.tl -= dt;
+      const tb = $('#kT', G.g); tb.style.width = Math.max(0, st.tl / QT() * 100) + '%'; tb.classList.toggle('low', st.tl < 2500);
+      if (st.tl <= 0) return answer(-1); raf = requestAnimationFrame(tick);
+    }
+    function countUp(el, v) { const t0 = performance.now(), d = reduced ? 0 : 600; (function f(t) { const k = d ? Math.min(1, (t - t0) / d) : 1; el.textContent = `${fmt(Math.round(v * (1 - Math.pow(1 - k, 3)) * 10) / 10)} ${unit()}`; if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0); }
+    function answer(i) {
+      if (st.lock) return; st.lock = true; cancelAnimationFrame(raf); const [a, b] = st.cur, va = val(a), vb = val(b), win = va >= vb ? 0 : 1, ok = i === win;
+      const cs = $$('.kc', G.g); cs.forEach((c, j) => { countUp($('.kval', c), j ? vb : va); c.classList.add(j === win ? 'win' : 'lose'); }); st.q++;
+      if (ok) { const bonus = Math.round(Math.max(0, st.tl) / QT() * 100), m = 1 + Math.floor(st.streak / 5) * .5, pts = Math.round((100 + bonus) * m); st.sc += pts; st.ok++; st.streak++; st.best = Math.max(st.best, st.streak); cs[i].classList.add('right'); cs[i].insertAdjacentHTML('beforeend', `<em class="kpts">+${pts}</em>`); if (st.streak % 5 === 0) { confetti(); vib(25); } }
+      else { st.lives--; st.streak = 0; if (i >= 0) cs[i].classList.add('wrong'); else $('#kq', G.g).insertAdjacentHTML('beforeend', '<em class="ktout">Lejárt az idő!</em>'); vib(70); st.misses.push([a, b]); }
+      hud(); setTimeout(() => { if (!G.alive) return; if (st.lives <= 0) finish(); else round(); }, ok ? 1100 : 1900);
+    }
+    function finish() {
+      G.run(false); const g = GS(); g.kq = g.kq || {}; const best = g.kq[mode] || 0, rec = st.sc > best && st.sc > 0; if (rec) g.kq[mode] = st.sc; g.kcal = Math.max(g.kcal || 0, st.best); bumpPlay('kcal'); save();
+      const tips = st.misses.slice(-3).map(([a, b]) => `<li>${esc(a.name)}: <b>${fmt(val(a))}</b> · ${esc(b.name)}: <b>${fmt(val(b))}</b> ${unit()}</li>`).join('');
+      endPanel(G, { rec, title: st.ok >= 15 ? 'Igazi táplálkozási zseni!' : st.ok >= 7 ? 'Szép munka!' : 'Gyakorlás teszi a mestert', sub: `${KMODES[mode][0]} mód`,
+        stats: [[st.sc, 'pont'], [st.ok, 'helyes'], [st.best, 'legjobb sorozat'], [g.kq[mode] || 0, 'rekord']],
+        extra: tips ? `<p class="gsmall" style="margin-bottom:4px">Ezeken csúsztál el:</p><ul class="gtips">${tips}</ul>` : '', again: modeBtns() });
+    }
+    const modeBtns = () => `<div class="gmodes">${Object.entries(KMODES).map(([k, [n]]) => `<button class="btn ${k === mode ? 'pri' : ''}" data-gx="start" data-v="${k}">${n}</button>`).join('')}</div>`;
+    G.onStart = v => { if (v) mode = v; st = fresh(); G.run(true); G.paused = false; round(); };
+    G.onPause = () => { cancelAnimationFrame(raf); raf = 0; }; G.onResume = () => { st.t = null; if (!st.lock) raf = requestAnimationFrame(tick); }; G.onExit = () => cancelAnimationFrame(raf);
+    const g = GS().kq || {};
+    G.panel(`<b class="gt">Melyik a több?</b><p>Két étel, 100 grammban. Koppints arra, amelyikben több van. Minél gyorsabb vagy, annál több a pont, és minden 5 helyes után nő a szorzó.</p>
+      ${legend([[HEART_F.replace('width="16" height="16"', 'width="18" height="18" style="color:#e0476b"'), '3 életed van, rossz tipp vagy lejárt idő -1'], [ic('flame', 'width="18" style="color:#c97b63"'), 'Egyre nehezebb párok, egyre kevesebb idő']])}
+      <p class="gsmall">Válassz módot:${Object.entries(KMODES).map(([k, [n]]) => ` ${n} rekord: ${g[k] || 0}`).join(',')}</p>${modeBtns()}`);
+  });
+}
+
+/* --- Game 4: Memória --- */
+const MEMLV = { e: ['Könnyű', 6, 3], m: ['Közepes', 8, 4], h: ['Nehéz', 10, 4] };
+function memFaces() {
+  const icn = (n, c) => `<span class="mico" style="color:${c}">${ic(n)}</span>`;
+  return [catFace('#f3ece4'), catFace('#b9aeb4'), mascot('happy'), icn('heart', '#e0476b'), icn('carrot', '#ee8a3c'), icn('gift', '#b0476a'), icn('star', '#d9a520'), icn('sun', '#d9963a'), icn('moon', '#6f93c7'), icn('apple', '#5f8f77'), icn('drop', '#6f93c7'), icn('bolt', '#c99a5c'), icn('trophy', '#c99a5c'), icn('book', '#8c6b9e'), icn('paw', '#8a683d')];
+}
+function gameMem() {
+  openGame('Memória', '<div class="mgrid" id="mg"></div>', G => {
+    let lv = 'e', st = null, iv = 0;
+    const fmtT = ms => { const s2 = Math.floor(ms / 1000); return `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; };
+    function hud() { G.stats(`<span class="gs">${ic('cal', 'width="16"')}<b>${fmtT(st.ms)}</b></span><span class="gs"><b>${st.moves}</b><small>lépés</small></span><span class="gs"><b>${st.pairs}/${MEMLV[lv][1]}</b><small>pár</small></span>`); }
+    function start(v) {
+      if (v) lv = v; const [, n, cols] = MEMLV[lv], F = memFaces(), pickF = [0, 1, 2].concat(F.slice(3).map((_, i) => i + 3).sort(() => Math.random() - .5)).slice(0, n);
+      const deck = pickF.concat(pickF).map(i => ({ i, r: Math.random() })).sort((a, b) => a.r - b.r);
+      st = { ms: 0, moves: 0, pairs: 0, open: [], lock: false, started: false, last: null };
+      const mg = $('#mg', G.g); mg.style.setProperty('--cols', cols); mg.style.setProperty('--rows', Math.ceil(deck.length / cols));
+      mg.innerHTML = deck.map((d, k) => `<button class="mc" data-f="${d.i}" data-k="${k}" aria-label="Kártya ${k + 1}"><span class="mci"><span class="mb">${ic('heart', 'width="26"')}</span><span class="mf">${F[d.i]}</span></span></button>`).join('');
+      G.run(true); G.paused = false; hud(); clearInterval(iv);
+      iv = setInterval(() => { if (!G.alive || G.paused || !st.started || !G.running) return; const now = performance.now(); st.ms += now - (st.last || now); st.last = now; hud(); }, 200);
+    }
+    $('#mg', G.g).addEventListener('click', e => {
+      const c = e.target.closest('.mc'); if (!c || !st || st.lock || G.paused || c.classList.contains('on') || c.classList.contains('ok')) return;
+      if (!st.started) { st.started = true; st.last = performance.now(); }
+      c.classList.add('on'); st.open.push(c); vib(8);
+      if (st.open.length < 2) return; st.moves++; const [a, b] = st.open; st.open = [];
+      if (a.dataset.f === b.dataset.f) { setTimeout(() => { a.classList.add('ok'); b.classList.add('ok'); }, 250); st.pairs++; vib(20); if (st.pairs === MEMLV[lv][1]) setTimeout(win, 700); }
+      else { st.lock = true; setTimeout(() => { a.classList.remove('on'); b.classList.remove('on'); st.lock = false; }, 800); }
+      hud();
+    });
+    function win() {
+      if (!G.alive) return; clearInterval(iv); const n = MEMLV[lv][1], stars = st.moves <= n * 1.4 ? 3 : st.moves <= n * 2 ? 2 : 1;
+      const g = GS(); g.mem = g.mem || {}; const best = g.mem[lv], rec = !best || st.ms < best; if (rec) g.mem[lv] = Math.round(st.ms); bumpPlay('mem'); save(); confetti(!rec);
+      endPanel(G, { rec, title: ['', 'Megvan mind!', 'Ügyes!', 'Tökéletes memória!'][stars], sub: `<span class="gstars">${[1, 2, 3].map(i => ic('star', `width="30" class="${i <= stars ? 'on' : ''}"`)).join('')}</span>`,
+        stats: [[fmtT(st.ms), 'idő'], [st.moves, 'lépés'], [fmtT(g.mem[lv]), 'legjobb idő']], again: lvBtns() });
+    }
+    const lvBtns = () => `<div class="gmodes">${Object.entries(MEMLV).map(([k, [nm, n]]) => `<button class="btn ${k === lv ? 'pri' : ''}" data-gx="start" data-v="${k}">${nm}<small>${n} pár</small></button>`).join('')}</div>`;
+    G.onStart = start; G.onPause = () => { st.last = null; }; G.onResume = () => { st.last = performance.now(); }; G.onExit = () => clearInterval(iv);
+    const g = GS().mem || {};
+    G.panel(`<b class="gt">Memória</b><p>Fordítsd fel a kártyákat kettesével, és keresd meg a párokat. Yuki, Hina és Nyuszi is elbújt köztük!</p>
+      <p class="gsmall">${Object.entries(MEMLV).map(([k, [nm]]) => `${nm}: ${g[k] ? fmtT(g[k]) : 'még nincs'}`).join(' · ')}</p>${lvBtns()}`);
+  });
+}
+
+/* --- Közös bakancslista --- */
+const BSUG = ['Napfelkelte együtt a hegyen', 'Hőlégballonozás', 'Főzőkurzus kettesben', 'Esküvői tánc betanulása', 'Nászút megtervezése', 'Csillagnézés egy réten', 'Balaton körbebiciklizése', 'Közös fotóalbum', 'Hétvége egy faházban', 'Karácsonyi vásár Bécsben', 'Pizzát sütni otthon', 'Egy nap telefon nélkül'];
+const bucketL = () => Object.entries(H.bucket || {}).filter(([, x]) => x && x.txt).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => a.t - b.t);
+function openBucket() {
+  const L = bucketL(), open = L.filter(x => !x.done), done = L.filter(x => x.done).sort((a, b) => b.done.t - a.done.t), pct = L.length ? Math.round(done.length / L.length * 100) : 0;
+  sheet(`${head('Közös bakancslista', 'play')}
+    <div class="bprog"><div><b>${done.length}/${L.length}</b><span>teljesítve</span></div><i><b style="width:${pct}%"></b></i></div>
+    <p class="note" style="margin-top:6px">Amit egyszer együtt meg szeretnétek csinálni. Bármelyikőtök hozzáadhat, és együtt pipáljátok ki.</p>
+    <form class="tadd" id="bAdd"><input id="bIn" maxlength="80" placeholder="pl. Párizs tavasszal" autocomplete="off"><button class="plus" aria-label="Hozzáadás">${PLUS}</button></form>
+    <div class="chips" style="margin:10px 0 4px">${BSUG.filter(t => !L.some(x => x.txt === t)).slice(0, 6).map(t => `<button class="chip" data-a="bSug" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    ${open.length ? `<p class="sec">Egyszer együtt</p><ul class="clist">${open.map(x => `<li><button class="tck" data-a="bDone" data-id="${x.id}" aria-label="Teljesítve"></button><span class="ct"><b>${esc(x.txt)}</b><small>${esc(who(x.by))} ötlete</small></span><button class="x" data-a="bDel" data-id="${x.id}" aria-label="Törlés">×</button></li>`).join('')}</ul>` : ''}
+    ${done.length ? `<p class="sec">Megcsináltuk</p><ul class="clist">${done.map(x => `<li class="bdone"><button class="tck on" data-a="bUndo" data-id="${x.id}" aria-label="Visszavonás">${ic('check', 'width="16"')}</button><span class="ct"><b>${esc(x.txt)}</b><small>${new Date(x.done.t).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })}</small></span></li>`).join('')}</ul>` : ''}
+    ${homeOn() ? '' : '<p class="note">Ha összekapcsoljátok a telefonokat, közös lesz a lista.</p>'}`, glassy(s => {
+    $('#bAdd', s).onsubmit = e => { e.preventDefault(); const v = $('#bIn', s).value.trim(); if (!v) return; hset('bucket/' + uid(), { txt: v, by: meK(), t: Date.now() }); openBucket(); };
   }));
 }
+const BA = {
+  bSug: el => { hset('bucket/' + uid(), { txt: el.dataset.t, by: meK(), t: Date.now() }); openBucket(); },
+  bDone: el => { hset(`bucket/${el.dataset.id}/done`, { t: Date.now(), by: meK() }); confetti(true); toast(pick(['Kipipálva! Erre emlékezni fogtok.', 'Egy álommal kevesebb, egy emlékkel több.', 'Szuper csapat vagytok!'])); openBucket(); },
+  bUndo: el => { hset(`bucket/${el.dataset.id}/done`, null); openBucket(); },
+  bDel: el => { const id = el.dataset.id, x = (H.bucket || {})[id]; if (!x) return; hset('bucket/' + id, null); openBucket(); toast('Törölve.', 'Visszavonás', () => { hset('bucket/' + id, x); openBucket(); }); },
+};
 
 /* --- Szerelmes kuponok --- */
 const COUPONS0 = ['Egy hosszú hátmasszázs', 'Ma {p} főz vacsorát', 'Filmes este, te választasz filmet', 'Reggeli ágyba', 'Ma {p} mosogat', 'Egy hosszú ölelés, bármikor beváltható',
@@ -1791,7 +2068,7 @@ function notesCard() {
 
 const PA = {
   play: () => openPlay(),
-  pl: el => ({ jump: gameJump, cats: gameCats, kcal: gameKcal, coupon: openCoupons, wheel: openWheel, quiz: openQuiz, note: openNotes })[el.dataset.g](),
+  pl: el => ({ jump: gameJump, cats: gameCats, kcal: gameKcal, mem: gameMem, coupon: openCoupons, wheel: openWheel, quiz: openQuiz, note: openNotes, bucket: openBucket })[el.dataset.g](),
   cUse: el => { const c = (H.coupons || {})[el.dataset.id]; if (!c) return; hset(`coupons/${el.dataset.id}/used`, Date.now()); if (meK() === 'n') hset('notes/' + uid(), { from: 'n', to: 'p', txt: `Beváltom a kupont: ${cTxt(c.txt)} ♥`, t: Date.now() }); confetti(true); toast(`Beváltva! ${who('p')} üzenetet kapott róla.`); openCoupons(); },
   cpDel: el => { ensurePool(); hset('cpool/' + el.dataset.id, null); openCoupons(); },
   wSet: el => { wheelK = el.dataset.k; openWheel(); },
@@ -1920,7 +2197,7 @@ const A = {
   delPhoto: el => sheet(`${head('Törlöd a fotót?')}<p>A fotó végleg törlődik erről a telefonról.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="delPhotoYes" data-id="${esc(el.dataset.id)}">Igen, törlöm</button>`),
   delPhotoYes: async el => { const id = el.dataset.id; try { await PDB.del(id); } catch (e) {} photos = photos.filter(p => p.id !== id); closeSheet(); renderProgress(); toast('Fotó törölve.'); },
 };
-Object.assign(A, HA, JA, PA);
+Object.assign(A, HA, JA, PA, BA);
 $('#pgrab').addEventListener('click', () => openPlay());
 { let y0 = null; const tb = $('.tabbar'), g = $('#pgrab');
   [tb, g].forEach(el => {
