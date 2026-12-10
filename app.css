@@ -418,3 +418,7 @@ button svg,.mi svg,.plus svg,.fab svg{display:block;flex:none}
 .wcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
 .wcard .t{flex:1}.wcard .t b{display:block;font-size:15.5px}.wcard .t small{display:block;color:var(--mut);font-weight:600;font-size:12.5px;line-height:1.35;margin-top:2px}
 .wcard>svg{color:var(--rose);flex:none}
+.wopt{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px}
+.wopt>b{font-size:16px}
+.tgl{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink);font-weight:600;margin-top:6px}
+.tgl input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:var(--wine)}

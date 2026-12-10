@@ -25,18 +25,19 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   live updates via EventSource (`put`/`patch` events). `S.home = {code, me: 'n'|'p'}` per device.
   Otthon has 3 sub-tabs: Cicák, Teendők (shared to-do + shopping list `todos/{id}: {txt, l:'t'|'s', by, t, done:{by,t}}`,
   chores `chores/{id}: {name, every(days), o}` + `choreLog/{id}: {c, by, t}`, monthly score), Beosztás. Default chores use fixed ids and are
-  written to the DB on the first chore change (`ensureChores`, flag `cs`). Shared special dates `dates: {anniv, bday, pbday}` (YYYY-MM-DD); built-in fallbacks DATES0 (anniv 2023-12-18, engagement 2026-04-18, Niki 02-18, Laci 07-31, MM-DD = year unknown). Partner's name: Laci.
+  written to the DB on the first chore change (`ensureChores`, flag `cs`). Shared special dates `dates: {anniv, bday, pbday}` (YYYY-MM-DD); built-in fallbacks DATES0 (anniv 2023-12-18, engagement 2026-04-18, Niki 2001-02-18, Laci 2000-07-31; birthday messages show the age). Partner's name: Laci.
 - Easter eggs: December snow + Santa hat on Nyuszi, special-day messages (`D.msg.special`, Easter computed, anniversary/birthday,
   every 100th day together) with one-time confetti (`S.eggs`), 5 quick taps on Nyuszi, long-press on the centre + button,
   secret words in food search (`D.msg.words`), h:h times (11:11) in the bubble.
-  Profile ("Én") moved from the tab bar to the round user button in page headers.
 - Tab bar (floating glass pill): Ma, Edzés, Napló, [+], Haladás, Otthon, Én. The header user button (.mebtn) is hidden.
 - Napló (#naplo): per-day journal in `S.days[k].j = {e: energy 1-5, st: stress 1-5, sl: sleep hours, tags[], txt, best, gr}`; mood stays in
   `day.mood` (shared with the Today card). Review: month calendar with mood faces, 30-day mood/energy chart, stats, "egy éve/hónapja ma",
   entry list. Glass cards use class `.gl` (NOT `.glass`, that is the water glass).
 - Chores/to-dos can be done "Együtt" (`by: 'b'`), counted for both in the monthly score.
-- `widget.js`: Scriptable (iOS) home-screen widget reading the shared Firebase data; Otthon > Beállítások > Widget a főképernyőre copies it
-  with `__CODE__`/`__DB__` filled in. Real WidgetKit widgets are impossible for a PWA.
+- `widget.js`: Scriptable (iOS) home-screen widgets, 3 modes (`__MODE__`): `szerelem` (days together, countdown, daily message read from
+  data.js; needs no link), `napom` (Niki's today numbers from `/h/<code>/sum/n`, pushed by `pushSum()` only when Niki opts in, `S.wsum`),
+  `otthon` (shared data). Otthon > "Widgetek a főképernyőre" card copies it with `__CODE__`/`__DB__`/`__MODE__` filled in.
+  Real WidgetKit widgets are impossible for a PWA.
 - Copy style: no long dashes (– or —) in UI text; use commas/colons, hyphen for ranges.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.

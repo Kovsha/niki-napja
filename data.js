@@ -261,6 +261,8 @@ const msg = {
     annivDays:'Ma van a {d}. közös napunk! Minden egyes nap megérte.',
     annivNoY:'Boldog évfordulót, {n}! Te vagy a legjobb dolog, ami valaha történt velem. Szeretlek ♥ {p}',
     engage:'Ma {y} éve mondtad azt, hogy igen. Azóta minden nap egy kicsit szebb. Szeretlek, leendő feleségem ♥ {p}',
+    bdayA:'Boldog {a}. születésnapot, {n}! Ma minden kalória ajándék, és te vagy a legnagyobb ajándék. Puszi ♥ {p}',
+    pbdayA:'Ma van {p} {a}. születésnapja! Egy nagy ölelés és egy szelet torta ma kötelező, a kalóriákat ma nem számoljuk.',
     pbday:'Ma van {p} születésnapja! Egy nagy ölelés és egy szelet torta ma kötelező, a kalóriákat ma nem számoljuk.',
     bday:'Boldog születésnapot, {n}! Ma minden kalória ajándék, és te vagy a legnagyobb ajándék. Puszi ♥ {p}',
   },

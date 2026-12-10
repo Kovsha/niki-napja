@@ -62,7 +62,7 @@ const DEF = { name: 'Niki', sex: 'f', age: 28, h: 165, w: 62, targetW: 58, act: 
 function loadState() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   s = s && typeof s === 'object' ? s : {};
-  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked, eggs: s.eggs || {}, home: Object.assign({ me: 'n' }, s.home) };
+  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked, eggs: s.eggs || {}, wsum: !!s.wsum, home: Object.assign({ me: 'n' }, s.home) };
 }
 let S = loadState();
 let saveT;
@@ -70,6 +70,7 @@ function save(now) {
   clearTimeout(saveT);
   const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Nem sikerült menteni, betelt a tárhely?'); } };
   if (now) w(); else saveT = setTimeout(w, 120);
+  if (S.wsum) pushSum();
 }
 addEventListener('pagehide', () => save(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
@@ -256,20 +257,21 @@ function easterKey(y) {
     h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
   return keyOf(new Date(y, Math.floor(x / 31) - 1, (x % 31) + 1, 12));
 }
-const DATES0 = { anniv: '2023-12-18', engage: '2026-04-18', bday: '02-18', pbday: '07-31' };
+const DATES0 = { anniv: '2023-12-18', engage: '2026-04-18', bday: '2001-02-18', pbday: '2000-07-31' };
 const dateOf = k => ((H.dates || {})[k] || DATES0[k] || '');
 const togetherDays = (k = todayKey()) => { const a = dateOf('anniv'); return a.length === 10 && k >= a ? Math.round((parseKey(k) - parseKey(a)) / 864e5) : 0; };
 function upcoming(k = todayKey()) {
-  const me = meK(), L = [['anniv', 'az évfordulótokig'], ['engage', 'az eljegyzésetek évfordulójáig'], me === 'p' ? ['bday', `${who('n')} szülinapjáig`] : ['pbday', `${who('p')} szülinapjáig`]], y = +k.slice(0, 4), out = [];
-  for (const [id, txt] of L) { const md = dateOf(id).slice(-5); if (!md) continue; let t = `${y}-${md}`; if (t < k) t = `${y + 1}-${md}`; const n = Math.round((parseKey(t) - parseKey(k)) / 864e5); if (n > 0 && n <= 10) out.push({ id, n, txt }); }
+  const me = meK(), L = [['anniv', 'az évfordulótokig'], ['engage', 'az eljegyzésetek évfordulójáig'], me === 'p' ? ['bday', `${who('n')} {a}szülinapjáig`] : ['pbday', `${who('p')} {a}szülinapjáig`]], y = +k.slice(0, 4), out = [];
+  for (const [id, txt] of L) { const md = dateOf(id).slice(-5); if (!md) continue; let t = `${y}-${md}`; if (t < k) t = `${y + 1}-${md}`; const n = Math.round((parseKey(t) - parseKey(k)) / 864e5); const fy = dateOf(id).length === 10 ? +t.slice(0, 4) - +dateOf(id).slice(0, 4) : 0; if (n > 0 && n <= 10) out.push({ id, n, txt: txt.replace('{a}', fy ? fy + '. ' : '') }); }
   return out.sort((a, b) => a.n - b.n);
 }
 function specialDay(k = todayKey()) {
   const M = D.msg.special; if (!M) return null;
   const md = k.slice(5), y = +k.slice(0, 4), sub = s => s.replaceAll('{n}', S.profile.name).replaceAll('{p}', who('p'));
   const an = dateOf('anniv'), bd = dateOf('bday'), pb = dateOf('pbday');
-  if (bd && bd.slice(-5) === md) return { id: 'bday', text: sub(M.bday) };
-  if (pb && pb.slice(-5) === md && M.pbday) return { id: 'pbday', text: sub(M.pbday) };
+  const age = v => v.length === 10 ? y - +v.slice(0, 4) : '';
+  if (bd && bd.slice(-5) === md) return { id: 'bday', text: sub((age(bd) ? M.bdayA || M.bday : M.bday).replace('{a}', age(bd))) };
+  if (pb && pb.slice(-5) === md && M.pbday) return { id: 'pbday', text: sub((age(pb) ? M.pbdayA || M.pbday : M.pbday).replace('{a}', age(pb))) };
   if (an && an.slice(-5) === md && (an.length < 10 || k > an)) return { id: 'anniv', text: sub(an.length === 10 ? M.anniv.replace('{y}', y - +an.slice(0, 4)) : M.annivNoY || M.anniv) };
   const en = dateOf('engage'); if (en && en.slice(-5) === md && k > en && M.engage) return { id: 'engage', text: sub(M.engage.replace('{y}', y - +en.slice(0, 4))) };
   { const n = togetherDays(k); if (n > 0 && n % 100 === 0) return { id: 'd' + n, text: sub(M.annivDays.replace('{d}', n)) }; }
@@ -1071,6 +1073,16 @@ let HQ = (() => { try { return JSON.parse(localStorage.getItem(HQKEY)) || {}; } 
 const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {} };
 const saveHQ = () => { try { localStorage.setItem(HQKEY, JSON.stringify(HQ)); } catch (e) {} };
 const homeOn = () => !!(DB_URL && S.home && S.home.code);
+let sumT = null, sumLast = '';
+function pushSum(now) {
+  if (!S.wsum || !homeOn() || meK() !== 'n') return;
+  clearTimeout(sumT); sumT = setTimeout(async () => {
+    const k = todayKey(), t = targets(k), d = peek(k), s = sum(d.entries);
+    const v = { d: k, kcal: r0(s.kcal), budget: r0(t.budget), burned: r0(t.burned), p: r0(s.p), pt: r0(t.p), water: d.water || 0, wg: S.profile.water, mood: d.mood || null };
+    const js = JSON.stringify(v); if (js === sumLast) return; sumLast = js;
+    try { const r = await fetch(`${DB_URL}/h/${S.home.code}/sum/n.json`, { method: 'PUT', body: JSON.stringify(Object.assign(v, { t: Date.now() })) }); if (!r.ok) throw 0; } catch (e) { sumLast = ''; }
+  }, now ? 50 : 2500);
+}
 const getPath = (o, p) => p.split('/').filter(Boolean).reduce((x, k) => x == null ? undefined : x[k], o);
 function setPath(o, p, v) {
   const ks = p.split('/').filter(Boolean); let x = o;
@@ -1252,7 +1264,7 @@ function renderHome() {
   $('#view').innerHTML = `<div class="ptitle"><h1>Otthon</h1>${mascot(homeTab === 'cicak' ? 'happy' : 'wink', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
     <div class="seg">${[['cicak', 'Cicák'], ['teendo', 'Teendők'], ['beo', 'Beosztás']].map(([k, n]) => `<button data-a="htab" data-k="${k}" class="${homeTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${syncLine()}${upcoming().map(u => `<p class="soon">${ic('gift', 'width="16"')}<span>Még <b>${u.n} nap</b> ${esc(u.txt)}${u.id === 'anniv' || u.id === 'engage' || u.id === (meK() === 'p' ? 'bday' : 'pbday') ? '. Megvan már az ajándék?' : ''}</span></p>`).join('')}${body}
-    ${DB_URL ? `<button class="card wcard" data-a="widgetHelp"><span class="mi">${ic('star')}</span><span class="t"><b>Widget a főképernyőre</b><small>Napszámláló, cicák, beosztás, teendők az iPhone kezdőképernyőjén</small></span>${ic('right', 'width="18"')}</button>` : ''}
+    <button class="card wcard" data-a="widgetHelp"><span class="mi">${ic('star')}</span><span class="t"><b>Widgetek a főképernyőre</b><small>Szerelmes számláló, ${esc(who('n'))} napja és az Otthon az iPhone kezdőképernyőjén</small></span>${ic('right', 'width="18"')}</button>
     <div class="card"><div class="ch"><span class="mi">${ic('pen')}</span><h2>Beállítások</h2></div>
       <div class="grid2" style="margin-top:12px"><label>Niki neve<input data-hname="n" value="${esc(who('n'))}" maxlength="20"></label><label>Vőlegény neve<input data-hname="p" value="${esc(who('p'))}" maxlength="20"></label></div>
       <p class="sec">Különleges napok</p>
@@ -1427,24 +1439,27 @@ const HA = {
   choreDelLog: el => { hset('choreLog/' + el.dataset.id, null); openChore(el.dataset.c); },
   choreDel: el => { const id = el.dataset.id, c = (H.chores || {})[id]; if (!c) return; ensureChores(); hset('chores/' + id, null); closeSheet(); toast(`${c.name} törölve.`, 'Visszavonás', () => hset('chores/' + id, c)); },
   widgetHelp: () => {
-    if (!homeOn()) {
-      sheet(`${head('Widget a főképernyőre')}<p style="margin-top:0">A widget a közös naplóból olvas, ezért előbb kapcsoljátok össze a két telefont (vagy legalább ezt az egyet). Utána ugyanitt megkapod a widget kódját.</p>
-        <button class="btn pri block" data-a="newHome">Összekapcsolás</button><button class="btn block" style="margin-top:6px" data-a="joinHome">Van már kódom</button>`);
-      return;
-    }
-    let code = null;
-    fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { code = t.replace('__CODE__', S.home.code).replace('__DB__', DB_URL); const b = $('#wCopy'); if (b) b.disabled = false; }).catch(() => {});
-    sheet(`${head('Widget a főképernyőre')}<p style="margin-top:0">Az iPhone főképernyőjére tehető widget a közös naplóból mutatja: hány napja vagytok együtt, mennyi van még az évfordulóig, ${esc(who('n'))} mai beosztását, a cicák etetését, az almot és a teendőket.</p>
-      <ol class="wsteps"><li>Töltsd le az ingyenes <b>Scriptable</b> appot az App Store-ból.</li><li>Koppints lent a <b>Widget-kód másolása</b> gombra.</li><li>Scriptable: jobb felül <b>+</b>, illeszd be a kódot, fent nevezd el: <b>Niki napja</b>, majd <b>Done</b>.</li>
-      <li>Főképernyő: nyomd hosszan az üres részt, bal felül <b>+</b> (vagy <b>Szerkesztés → Widget hozzáadása</b>), keresd meg a <b>Scriptable</b>-t, válassz kis vagy közepes méretet, <b>Widget hozzáadása</b>.</li>
-      <li>Nyomd hosszan az új widgetet, <b>Widget szerkesztése</b>, a Script legyen <b>Niki napja</b>.</li></ol>
-      <button class="btn pri block" id="wCopy" disabled>${ic('share')} Widget-kód másolása</button>
-      <p class="note">A widget kb. 15 percenként frissül. Koppintva megnyitja ezt az oldalt. Niki kalória- és naplóadatai nem kerülnek bele, azok csak az ő telefonján vannak.</p>`, () => {
-      $('#wCopy').onclick = async () => {
-        if (!code) return;
-        try { await navigator.clipboard.writeText(code); toast('Kód kimásolva. Irány a Scriptable!'); }
-        catch (e) { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Kód kimásolva. Irány a Scriptable!'); } catch (e2) { toast('Nem sikerült másolni.'); } t.remove(); }
-      };
+    let src = null; const linked = homeOn(), isN = meK() === 'n';
+    fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { src = t; $$('[data-w]').forEach(b => b.disabled = false); }).catch(() => toast('Nincs internet, a widget-kódot most nem tudom betölteni.'));
+    const W = [['szerelem', 'Szerelmes', 'Hány napja vagytok együtt, visszaszámláló a következő különleges napig, és a nap üzenete. Nem kell hozzá semmi.', true],
+      ['napom', `${esc(who('n'))} napja`, 'A mai kalória (mennyi maradt még), víz, fehérje és hangulat.', linked],
+      ['otthon', 'Otthon', `Cicák etetése, alom, ${esc(who('n'))} beosztása, teendők, esedékes házimunka.`, linked]];
+    sheet(`${head('Widgetek a főképernyőre')}<p style="margin-top:0">Az iPhone főképernyőjére az ingyenes <b>Scriptable</b> appal tehetsz widgetet. Háromféle van, akár mindet felteheted, kis vagy közepes méretben.</p>
+      ${W.map(([id, n, desc, ok]) => `<div class="wopt"><b>${n}</b><p class="note" style="margin:2px 0 10px">${desc}</p>${ok ? `<button class="btn ${id === 'szerelem' ? 'pri' : ''} block" data-w="${id}" disabled>${ic('share')} Kód másolása</button>` : '<p class="note" style="margin:0"><b>Ehhez előbb össze kell kapcsolni a telefont</b> (Otthon, Beállítások, Összekapcsolás). Egy telefon is elég hozzá.</p>'}</div>`).join('')}
+      ${linked ? '' : '<button class="btn block" data-a="newHome" style="margin-bottom:10px">Összekapcsolás most</button>'}
+      ${linked ? `<label class="tgl"><input type="checkbox" id="wSum" ${S.wsum ? 'checked' : ''} ${isN ? '' : 'disabled'}><span>${esc(who('n'))} napi összefoglalójának küldése a widgetnek${isN ? '' : ` (${esc(who('n'))} telefonján kapcsolható be)`}</span></label>
+        <p class="note" style="margin-top:4px">Csak a mai számok mennek ki (kalória, víz, fehérje, hangulat). A napló szövege és a fotók soha. A közös kóddal ${esc(who('p'))} widgetje is látja.</p>` : ''}
+      <p class="sec">Így teszed fel</p>
+      <ol class="wsteps"><li>Töltsd le az ingyenes <b>Scriptable</b> appot az App Store-ból.</li><li>Fent koppints a kívánt widget <b>Kód másolása</b> gombjára.</li><li>Scriptable: jobb felül <b>+</b>, illeszd be, fent adj neki nevet (pl. <b>Szerelmes</b>), majd <b>Done</b>.</li>
+        <li>Főképernyő: nyomd hosszan az üres részt, bal felül <b>Szerkesztés</b> vagy <b>+</b>, <b>Widget hozzáadása</b>, keresd meg a <b>Scriptable</b>-t, válassz méretet.</li><li>Nyomd hosszan az új widgetet, <b>Widget szerkesztése</b>, a Script legyen az előbb elnevezett.</li></ol>
+      <p class="note">A widgetek kb. 15 percenként frissülnek, koppintva megnyitják az appot.</p>`, () => {
+      $$('[data-w]').forEach(b => b.onclick = async () => {
+        if (!src) return; const id = b.dataset.w;
+        const code = src.replace('__CODE__', linked ? S.home.code : '').replace('__DB__', DB_URL || '').replace('__MODE__', id);
+        let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} t.remove(); }
+        toast(!ok ? 'Nem sikerült másolni.' : id === 'napom' && !S.wsum && isN ? 'Kimásolva. Kapcsold be lent az összefoglaló küldését is!' : 'Kimásolva. Irány a Scriptable!');
+      });
+      const ws = $('#wSum'); if (ws) ws.onchange = () => { S.wsum = ws.checked; save(); if (S.wsum) { pushSum(true); toast('Bekapcsolva. A widget mostantól látja a mai számokat.'); } };
     });
   },
   newHome: () => createHome(),
@@ -1598,7 +1613,7 @@ function download(obj, suffix) {
 route();
 loadPhotos();
 initPush();
-connectH(); flushH();
+connectH(); flushH(); pushSum(true);
 if (!S.profile.onboarded) onboarding();
 if (S.active) toast('Folyamatban van egy edzés.', 'Folytatás', () => openSession());
 // refresh the "today" view when the date changes while the app stays open
