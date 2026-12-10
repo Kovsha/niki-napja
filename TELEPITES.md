@@ -31,6 +31,43 @@ Audience: *Subscribed Users* → **Send** (vagy *Schedule*, ha későbbre időz�
 beütemezhetsz akár egy hétnyi reggeli üzenetet). Launch URL: `https://kovsha.github.io/niki-napja/`.
 Ha Niki rákoppint, az app megnyílik, és az üzenet a Ma oldal tetején, valamint az Én → Üzenetek alatt is megmarad.
 
+## Közös cicanapló és beosztás (Firebase, ingyenes)
+
+Az Otthon fül (cicák etetése, alom, Niki beosztása) Firebase nélkül is működik, de akkor csak
+azon a telefonon látszik, ahol beírták. A két telefon összekapcsolásához egyszer kell beállítani:
+
+1. https://console.firebase.google.com → **Create a project** → név: `niki-napja` →
+   a Google Analytics-et nyugodtan kapcsold ki → **Create project**.
+2. Bal oldalt **Build → Realtime Database** → **Create Database** →
+   helyszín: **Belgium (europe-west1)** → **Start in locked mode** → **Enable**.
+3. Fent a **Rules** fülön cseréld le a teljes szöveget erre, majd **Publish**:
+
+   ```json
+   {
+     "rules": {
+       ".read": false,
+       ".write": false,
+       "h": {
+         "$code": {
+           ".read": "$code.length >= 20",
+           ".write": "$code.length >= 20"
+         }
+       }
+     }
+   }
+   ```
+
+4. A **Data** fülön fent látszik az adatbázis címe (pl.
+   `https://niki-napja-default-rtdb.europe-west1.firebasedatabase.app`). Ezt add meg Claude-nak,
+   ő beírja a `config.js` fájlba (`firebaseDbUrl`), és feltölti.
+5. Niki telefonján: Otthon → Beállítások → **Összekapcsolás** → **Kód megosztása** (pl. iMessage-ben).
+6. A te telefonodon: nyisd meg az appot Safariban, add hozzá a főképernyőhöz, nyisd meg onnan →
+   az üdvözlő képernyő alján **„Nem Niki vagyok – csak a közös cicanaplóhoz csatlakozom”** →
+   illeszd be a kódot, válaszd „A párja vagyok”, írd be a neved → **Csatlakozás**.
+
+Az adatok a Firebase-ben egy hosszú, véletlen kód alatt vannak; aki nem ismeri a kódot, nem látja.
+Niki kalória-, edzés- és fotóadatai továbbra is csak az ő telefonján maradnak.
+
 ## Folytatás az otthoni gépen (egyszer kell beállítani)
 
 PowerShellben, egymás után:

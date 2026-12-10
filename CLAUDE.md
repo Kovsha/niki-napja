@@ -18,6 +18,12 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   Received notifications are kept in `S.inbox` (shown on Today and under Én → Üzenetek).
 - Design: "elegant, warm" – wine #6e1f3a hero, powder blush, champagne accents, Fraunces + Plus Jakarta Sans.
   Daily note (`D.msg.daily`, one per date) and mood check-in (`day.mood`) on the Today screen.
+- "Otthon" tab (cats Yuki & Hina: 3 meals/day with who fed whom, litter log, Niki's work schedule with shift
+  templates + custom times). Shared between Niki's and her partner's phone via Firebase Realtime Database REST
+  (`firebaseDbUrl` in config.js; empty = local only). Data under `/h/<24-char random household code>`; rules allow
+  read/write only on paths with code length >= 20. Local cache `niki-app:home`, offline write queue `niki-app:homeq`,
+  live updates via EventSource (`put`/`patch` events). `S.home = {code, me: 'n'|'p'}` per device.
+  Profile ("Én") moved from the tab bar to the round user button in page headers.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.
 - No AI features (would need a paid API key on a server).

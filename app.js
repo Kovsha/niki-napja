@@ -38,6 +38,11 @@ const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   camera: '<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+  paw: '<circle cx="6.5" cy="10.5" r="1.7"/><circle cx="10" cy="6.5" r="1.7"/><circle cx="14" cy="6.5" r="1.7"/><circle cx="17.5" cy="10.5" r="1.7"/><path d="M12 12.5c-2.8 0-5 3.2-5 5.2 0 1.5 1.1 2.3 2.4 2.3 1.1 0 1.6-.6 2.6-.6s1.5.6 2.6.6c1.3 0 2.4-.8 2.4-2.3 0-2-2.2-5.2-5-5.2z"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/>',
+  share: '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>',
+  litter: '<path d="M3 13h18l-2 7H5z"/><path d="M7 13c0-2 1-3 2.5-3M12 13c0-2.5 1.5-4 3.5-4"/><path d="M16 4l-3 6"/>',
   compare: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 const ic = (n, a = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${a}>${ICON[n]}</svg>`;
@@ -52,7 +57,7 @@ const DEF = { name: 'Niki', sex: 'f', age: 28, h: 165, w: 62, targetW: 58, act: 
 function loadState() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   s = s && typeof s === 'object' ? s : {};
-  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked };
+  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked, home: Object.assign({ me: 'n' }, s.home) };
 }
 let S = loadState();
 let saveT;
@@ -150,7 +155,8 @@ function beep() {
 }
 
 /* ---------- router ---------- */
-const VIEWS = { ma: () => renderToday(), edzes: () => renderTrain(), haladas: () => renderProgress(), en: () => renderMe() };
+const VIEWS = { ma: () => renderToday(), edzes: () => renderTrain(), haladas: () => renderProgress(), en: () => renderMe(), otthon: () => renderHome() };
+const meBtn = () => `<a class="mebtn" href="#en" aria-label="Profil és beállítások">${ic('user')}</a>`;
 let cur = 'ma';
 function route() {
   let v = location.hash.slice(1); if (!VIEWS[v]) v = 'ma';
@@ -207,7 +213,7 @@ function renderToday() {
   $('#view').innerHTML = `
   <section class="hero">
     <div class="hello"><button data-a="poke" aria-label="Nyuszi">${mascot(moodNow(), 'id="masc"')}</button>
-      <div style="flex:1"><p class="hi">${esc(greeting())}</p><p class="bubble" id="bubble">${sel === today ? esc(say(D.msg.cheers)) : `<button data-a="goToday" style="color:#fff;font-weight:800">Vissza a mai naphoz →</button>`}</p></div></div>
+      <div style="flex:1"><p class="hi">${esc(greeting())}</p><p class="bubble" id="bubble">${sel === today ? esc(say(D.msg.cheers)) : `<button data-a="goToday" style="color:#fff;font-weight:800">Vissza a mai naphoz →</button>`}</p></div>${meBtn()}</div>
     <div class="week"><button data-a="wk" data-v="-7" aria-label="Előző hét" style="color:#fff;width:22px">${ic('left', 'width="18"')}</button>
       ${wk.map(k => { const dd = parseKey(k), ss = sum(peek(k).entries); return `<button class="wd ${k === sel ? 'on' : ''}" data-a="day" data-k="${k}" ${k > today ? 'style="opacity:.5"' : ''}><span>${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'][(dd.getDay() + 6) % 7]}</span>${miniRing(ss.kcal / targets(k).budget, k === sel)}<span>${dd.getDate()}</span></button>`; }).join('')}
       <button data-a="wk" data-v="7" aria-label="Következő hét" style="color:#fff;width:22px">${ic('right', 'width="18"')}</button></div>
@@ -222,7 +228,7 @@ function renderToday() {
     <div class="macros">${[['Fehérje', 'p'], ['Szénhidrát', 'c'], ['Zsír', 'f']].map(([n, k]) => `<div class="mac"><span>${n}</span><div class="mbar"><i style="width:${Math.min(100, s[k] / t[k] * 100)}%"></i></div><small>${r0(s[k])} / ${r0(t[k])} g</small></div>`).join('')}</div>
   </section>
   <div class="pad">
-    ${inboxCard()}${dailyCard(d)}${pushPrompt()}
+    ${inboxCard()}${dailyCard(d)}${pushPrompt()}${homeCard()}
     <div class="card reco">${mascot(rec.a === 'water' ? 'thirsty' : 'wink')}<div style="flex:1"><p id="recoT">${rec.text}</p>${rec.btn ? `<button class="link" data-a="reco" data-t="${rec.a}" data-v="${esc(rec.v ?? '')}" style="margin-top:6px;font-size:14px">${rec.btn} →</button>` : ''}</div></div>
     ${MEALS.map(([id, n, icon, col]) => { const es = d.entries.filter(e => e.meal === id), ms = sum(es); return `
     <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -414,7 +420,9 @@ function quickAdd() {
       <button data-a="water1"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('drop')}</span>+1 pohár víz</button>
       <button data-a="activity"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span>Mozgás</button>
       <button data-a="weighIn"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span>Súly</button>
-      <button data-a="goTrain"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('dumbbell')}</span>Edzés</button></div>`,
+      <button data-a="goTrain"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('dumbbell')}</span>Edzés</button>
+      <button data-a="goHome"><span class="mi" style="background:#c99a5c22;color:#c99a5c">${ic('paw')}</span>Cicák etetése</button>
+      <button data-a="litter"><span class="mi" style="background:#8a683d22;color:#8a683d">${ic('litter')}</span>Alom kész</button></div>`,
     null, () => $('#fab').classList.remove('open'));
 }
 
@@ -661,7 +669,7 @@ function renderTrain() {
   const ws = weekStart(), wk = S.sessions.filter(s => keyOf(new Date(s.start)) >= ws), A = S.active;
   const list = D.exercises.filter(e => exFilter === 'Mind' || e.group === exFilter);
   $('#view').innerHTML = `
-  <div class="ptitle"><h1>Edzés</h1>${mascot(A ? 'wow' : 'happy', 'style="width:56px;height:56px"')}</div>
+  <div class="ptitle"><h1>Edzés</h1>${mascot(A ? 'wow' : 'happy', 'style="width:56px;height:56px"')}${meBtn()}</div>
   <div class="pad">
     ${A ? `<button class="card" data-a="resume" style="text-align:left;background:linear-gradient(135deg,var(--rose),var(--coral));color:#fff;border:0"><div class="ch"><span class="mi" style="background:rgba(255,255,255,.2)">${ic('play')}</span><div style="flex:1"><b style="font-size:18px">${esc(A.name)}</b><br><small>Folyamatban · ${Math.floor((Date.now() - A.start) / 60000)} perce – folytatod?</small></div>${ic('right', 'width="22"')}</div></button>` : ''}
     <div class="stats3"><div class="stat"><b>${wk.length}</b><span>edzés a héten</span></div><div class="stat"><b>${fmt(wk.reduce((a, s) => a + s.min, 0))}</b><span>perc a héten</span></div><div class="stat"><b>${S.sessions.length}</b><span>edzés összesen</span></div></div>
@@ -799,7 +807,7 @@ function renderProgress() {
   const mx = Math.max(t.budget * 1.25, ...rows.map(r => r.kcal));
   const weeks = Array.from({ length: 8 }, (_, i) => { const ws = addDays(weekStart(), -7 * (7 - i)), we = addDays(ws, 7); return { ws, n: S.sessions.filter(s => { const k = keyOf(new Date(s.start)); return k >= ws && k < we; }).length }; });
   const wmx = Math.max(3, ...weeks.map(w => w.n)), B = badges();
-  $('#view').innerHTML = `<div class="ptitle"><h1>Haladás</h1>${mascot('happy', 'style="width:56px;height:56px"')}</div><div class="pad">
+  $('#view').innerHTML = `<div class="ptitle"><h1>Haladás</h1>${mascot('happy', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
     <div class="card"><div class="ch"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span><h2>Testsúly</h2><button class="plus" data-a="weighIn" aria-label="Súly rögzítése"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="row" style="margin-top:10px;align-items:baseline"><span class="disp" style="font-size:44px">${fmt1(curW)}</span><span class="note">kg</span><span style="margin-left:auto;font-weight:800;color:${curW <= startW ? 'var(--mint)' : 'var(--coral)'}">${W.length > 1 ? (curW - startW > 0 ? '+' : '') + fmt1(curW - startW) + ' kg' : ''}</span></div>
       ${tw ? `<div class="mbar" style="background:var(--card2);height:10px"><i style="width:${done * 100}%;background:linear-gradient(90deg,var(--mint),#84ae97)"></i></div><p class="note" style="margin:6px 0 0">${Math.abs(curW - tw) < .15 ? 'Célba értél! Ünneplés kötelező.' : `Cél: ${fmt1(tw)} kg · még ${fmt1(Math.abs(curW - tw))} kg`}</p>` : ''}
@@ -882,11 +890,12 @@ function renderMe() {
     try {
       const j = JSON.parse(await f.text()); if (!j || !j.profile || !j.days) throw 0;
       const ph = Array.isArray(j.photos) ? j.photos : []; delete j.photos;
+      if (j.homeData) { disconnectH(); H = normH(j.homeData); saveH(); delete j.homeData; }
       localStorage.setItem(KEY, JSON.stringify(j)); S = loadState(); save(true);
       let n = 0;
       for (const p of ph) { if (!/^data:image\/jpeg;base64,/.test(p.img || '') || !/^data:image\/jpeg;base64,/.test(p.th || '')) continue; const blob = await (await fetch(p.img)).blob(), thumb = await (await fetch(p.th)).blob(); await PDB.put({ id: String(p.id), d: String(p.d), t: +p.t || 0, pose: String(p.pose || ''), note: String(p.note || ''), blob, thumb }); n++; }
       if (n) await loadPhotos();
-      toast(n ? `Visszatöltve, ${n} fotóval!` : 'Visszatöltve!'); route();
+      connectH(); toast(n ? `Visszatöltve, ${n} fotóval!` : 'Visszatöltve!'); route();
     } catch (err) { toast('Ez nem egy érvényes mentésfájl.'); }
   };
 }
@@ -902,8 +911,10 @@ function onboarding() {
       <label style="grid-column:1/-1">Mennyit mozogsz?<select name="act"><option value="1.2">Főleg ülök</option><option value="1.375" selected>Hetente 1–3× mozgok</option><option value="1.55">Hetente 3–5× edzek</option><option value="1.725">Nagyon aktív vagyok</option></select></label>
       <label style="grid-column:1/-1">Mi a cél?<select name="goal"><option value="-500">Fogyás</option><option value="-300" selected>Kíméletes fogyás</option><option value="0">Formában maradni</option><option value="250">Izomépítés</option></select></label>
       <button class="btn block" style="grid-column:1/-1;margin-top:6px">Kezdjük!</button></form>
-    <p style="font-size:13px;opacity:.8">Az adataid csak ezen a telefonon tárolódnak.</p></div>`;
+    <p style="font-size:13px;opacity:.8">Az adataid csak ezen a telefonon tárolódnak.</p>
+    ${DB_URL ? '<button type="button" id="obJoin" style="color:#fff;font-weight:700;text-decoration:underline;margin-top:6px">Nem Niki vagyok – csak a közös cicanaplóhoz csatlakozom</button>' : ''}</div>`;
   document.body.appendChild(o);
+  const oj = $('#obJoin', o); if (oj) oj.onclick = () => { o.remove(); openJoin(true); };
   $('#ob', o).onsubmit = e => {
     e.preventDefault(); const x = Object.fromEntries(new FormData(e.target));
     Object.assign(S.profile, { name: x.name.trim() || 'Niki', age: +x.age, h: +x.h, w: +x.w, targetW: +x.targetW || 0, act: +x.act, goal: +x.goal, onboarded: true });
@@ -911,6 +922,292 @@ function onboarding() {
     save(true); o.remove(); route(); confetti(); toast(`Üdv itthon, ${S.profile.name}!`);
   };
 }
+
+/* ---------- OTTHON: cat feeding, litter, work schedule ----------
+   Shared between two phones through Firebase Realtime Database (REST + EventSource stream).
+   Data lives under /h/<household code>; the code is long and random, never stored in the repo. */
+const DB_URL = String((window.APPCONFIG || {}).firebaseDbUrl || '').trim().replace(/\/+$/, '');
+const HKEY = 'niki-app:home', HQKEY = 'niki-app:homeq';
+const SLOTS = [['reggel', 'Reggel', 'sun'], ['del', 'Dél', 'bowl'], ['este', 'Este', 'moon']];
+const SHIFT_COL = ['#c99a5c', '#9b3553', '#41587f', '#5f8f77', '#8c6b9e', '#c97b63', '#6f93c7'];
+function homeDefaults() {
+  return { names: { n: 'Niki', p: 'Párom' },
+    cats: { yuki: { name: 'Yuki', o: 1 }, hina: { name: 'Hina', o: 2 } },
+    types: { de: { name: 'Délelőtt', ab: 'DE', from: '06:00', to: '14:00', col: 0, o: 1 }, du: { name: 'Délután', ab: 'DU', from: '14:00', to: '22:00', col: 1, o: 2 },
+      ej: { name: 'Éjszaka', ab: 'ÉJ', from: '22:00', to: '06:00', col: 2, o: 3 }, sz: { name: 'Szabadnap', ab: 'SZ', from: '', to: '', col: 3, o: 4 }, ev: { name: 'Szabadság', ab: 'SZB', from: '', to: '', col: 4, o: 5 } },
+    feed: {}, litter: {}, shifts: {} };
+}
+function normH(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { names: Object.assign({ n: 'Niki', p: 'Párom' }, d.names), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {} };
+}
+let H = (() => { try { const x = JSON.parse(localStorage.getItem(HKEY)); if (x) return normH(x); } catch (e) {} return homeDefaults(); })();
+let HQ = (() => { try { return JSON.parse(localStorage.getItem(HQKEY)) || {}; } catch (e) { return {}; } })();
+const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {} };
+const saveHQ = () => { try { localStorage.setItem(HQKEY, JSON.stringify(HQ)); } catch (e) {} };
+const homeOn = () => !!(DB_URL && S.home && S.home.code);
+const getPath = (o, p) => p.split('/').filter(Boolean).reduce((x, k) => x == null ? undefined : x[k], o);
+function setPath(o, p, v) {
+  const ks = p.split('/').filter(Boolean); let x = o;
+  for (let i = 0; i < ks.length - 1; i++) { if (!x[ks[i]] || typeof x[ks[i]] !== 'object') x[ks[i]] = {}; x = x[ks[i]]; }
+  const k = ks[ks.length - 1]; if (v == null) delete x[k]; else x[k] = v;
+}
+// queue a change; Firebase rejects a multi-path update whose paths overlap, so merge them here
+function qAdd(p, v) {
+  for (const k of Object.keys(HQ)) if (k.startsWith(p + '/')) delete HQ[k];
+  const anc = Object.keys(HQ).find(k => p.startsWith(k + '/'));
+  if (anc) HQ[anc] = JSON.parse(JSON.stringify(getPath(H, anc) ?? null)); else HQ[p] = v;
+}
+function hput(map) {
+  for (const [p, v] of Object.entries(map)) { setPath(H, p, v); if (homeOn()) qAdd(p, v); }
+  saveH(); if (homeOn()) { saveHQ(); flushH(); }
+  homeChanged();
+}
+const hset = (p, v) => hput({ [p]: v });
+let flushing = false, syncSt = '', es = null;
+function setSync(s) { if (s === syncSt) return; syncSt = s; const el = $('#syncLine'); if (el) el.outerHTML = syncLine(); }
+async function flushH() {
+  if (!homeOn() || flushing || !Object.keys(HQ).length) return;
+  flushing = true; const batch = HQ; HQ = {}; saveHQ();
+  try { const r = await fetch(`${DB_URL}/h/${S.home.code}.json`, { method: 'PATCH', body: JSON.stringify(batch) }); if (!r.ok) throw r.status; }
+  catch (e) { for (const [p, v] of Object.entries(batch)) if (!(p in HQ) && !Object.keys(HQ).some(k => k.startsWith(p + '/') || p.startsWith(k + '/'))) HQ[p] = v; saveHQ(); setSync('off'); }
+  flushing = false;
+  if (Object.keys(HQ).length && syncSt !== 'off') flushH();
+}
+function applyRemote(type, path, data) {
+  if (type === 'put') {
+    if (path === '/') { H = normH(data); for (const [p, v] of Object.entries(HQ)) setPath(H, p, v); }
+    else setPath(H, path, data);
+  } else if (type === 'patch') for (const [k, v] of Object.entries(data || {})) setPath(H, path.replace(/\/$/, '') + '/' + k, v);
+  saveH(); homeChanged();
+}
+function connectH() {
+  if (!homeOn() || es) return;
+  try { es = new EventSource(`${DB_URL}/h/${S.home.code}.json`); } catch (e) { es = null; return; }
+  const on = ev => { try { const m = JSON.parse(ev.data); if (m) { applyRemote(ev.type, m.path, m.data); setSync('ok'); } } catch (e) {} };
+  es.addEventListener('put', on); es.addEventListener('patch', on);
+  es.addEventListener('cancel', () => { setSync('off'); if (es) { es.close(); es = null; } });
+  es.onopen = () => { setSync('ok'); flushH(); };
+  es.onerror = () => setSync('off');
+}
+function disconnectH() { if (es) { es.close(); es = null; } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && homeOn()) { disconnectH(); connectH(); flushH(); } });
+addEventListener('online', () => { if (homeOn()) { disconnectH(); connectH(); flushH(); } });
+
+let hPend = false;
+function homeChanged() {
+  if (cur === 'otthon') { const a = document.activeElement; if (a && a.matches && a.matches('#view input')) { hPend = true; return; } renderHome(); }
+  else if (cur === 'ma') { const hc = $('#homeCard'); if (hc) hc.outerHTML = homeCard(); }
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (hPend && cur === 'otthon' && !(document.activeElement && document.activeElement.matches('#view input'))) { hPend = false; renderHome(); } }, 60));
+
+const meK = () => (S.home && S.home.me) || 'n';
+const otherK = k => k === 'n' ? 'p' : 'n';
+const who = k => (H.names && H.names[k]) || (k === 'p' ? 'Párom' : 'Niki');
+const catsL = () => Object.entries(H.cats || {}).map(([id, c]) => Object.assign({ id }, c)).sort((a, b) => (a.o || 0) - (b.o || 0));
+const typesL = () => Object.entries(H.types || {}).map(([id, t]) => Object.assign({ id }, t)).sort((a, b) => (a.o || 0) - (b.o || 0));
+const catNames = () => { const n = catsL().map(c => c.name); return n.length > 1 ? n.slice(0, -1).join(', ') + ' és ' + n[n.length - 1] : n[0] || 'a cicák'; };
+const hm = t => new Date(t).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+function ago(t) { const m = Math.round((Date.now() - t) / 6e4); if (m < 2) return 'épp most'; if (m < 60) return m + ' perce'; const h = Math.round(m / 60); if (h < 24) return h + ' órája'; const d = Math.round(h / 24); return d === 1 ? 'tegnap' : d + ' napja'; }
+const fedOf = (d, slot, cat) => Object.entries(H.feed || {}).find(([, f]) => f && f.d === d && f.slot === slot && f.cat === cat);
+function shiftOf(k) {
+  const s = (H.shifts || {})[k]; if (!s) return null; const t = (H.types || {})[s.tp] || null;
+  return Object.assign({}, s, { name: s.tp === 'x' ? 'Egyedi' : t ? t.name : 'Műszak', ab: t ? (t.ab || t.name.slice(0, 2)) : 'EGY', col: SHIFT_COL[t ? (t.col || 0) % SHIFT_COL.length : 6], from: s.from != null ? s.from : (t && t.from) || '', to: s.to != null ? s.to : (t && t.to) || '' });
+}
+const span = s => s && s.from ? `${s.from}–${s.to}` : '';
+const shortT = t => String(t || '').replace(/^0(\d)/, '$1').replace(/:00$/, '');
+const syncLine = () => !DB_URL ? '' : `<p class="sync" id="syncLine"><i class="${homeOn() ? (syncSt === 'off' ? 'off' : 'ok') : ''}"></i>${homeOn() ? (syncSt === 'off' ? 'Nincs kapcsolat – amint lesz net, szinkronizál.' : 'Közös napló – mindkét telefonon ugyanez látszik.') : 'Még csak ezen a telefonon – lent összekapcsolhatod.'}</p>`;
+
+function homeCard() {
+  const k = todayKey(), sh = shiftOf(k), cats = catsL(), lit = Object.values(H.litter || {}).sort((a, b) => b.t - a.t)[0];
+  return `<div class="card" id="homeCard"><div class="ch"><span class="mi">${ic('paw')}</span><h2>Otthon</h2><a class="link" href="#otthon" style="font-size:14px">Megnyitás →</a></div>
+    ${sh ? `<p style="margin:10px 0 0"><span class="sdot" style="background:${sh.col}"></span>${esc(who('n'))} ma: <b>${esc(sh.name)}</b> ${span(sh)}</p>` : ''}
+    ${cats.length ? `<div class="chips" style="margin-top:10px">${SLOTS.map(([id, n]) => { const c = cats.filter(x => fedOf(k, id, x.id)).length; return `<button class="chip ${c === cats.length ? 'on' : ''}" data-a="feedAll" data-slot="${id}" data-day="${k}" aria-label="${n}: mindenki megkapta">${n} ${c === cats.length ? ic('check', 'width="15" style="vertical-align:-3px"') : `${c}/${cats.length}`}</button>`; }).join('')}</div>` : ''}
+    <p class="note" style="margin:8px 0 0">Alom: ${lit ? `${ago(lit.t)} · ${esc(who(lit.by))}` : 'még nincs bejegyzés'}</p></div>`;
+}
+
+let homeTab = 'cicak', feedDay = todayKey(), calM = todayKey().slice(0, 7), brush = null;
+function renderHome() {
+  hPend = false;
+  const cats = catsL(), me = meK(), k0 = todayKey();
+  if (feedDay > k0) feedDay = k0;
+  let body;
+  if (homeTab === 'cicak') {
+    const isT = feedDay === k0;
+    const dl = isT ? 'Ma' : feedDay === addDays(k0, -1) ? 'Tegnap' : parseKey(feedDay).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' });
+    const lits = Object.entries(H.litter || {}).map(([id, l]) => Object.assign({ id }, l)).sort((a, b) => b.t - a.t);
+    const last = lits[0], late = last && Date.now() - last.t > 864e5;
+    const mon = k0.slice(0, 7), cnt = { n: [0, 0], p: [0, 0] };
+    for (const f of Object.values(H.feed || {})) if (f && f.d && f.d.startsWith(mon) && cnt[f.by]) cnt[f.by][0]++;
+    for (const l of lits) if (keyOf(new Date(l.t)).startsWith(mon) && cnt[l.by]) cnt[l.by][1]++;
+    const tot = k => cnt[k][0] + cnt[k][1], lead = tot('n') === tot('p') ? '' : tot('n') > tot('p') ? 'n' : 'p';
+    body = `
+    <div class="card"><div class="ch"><span class="mi">${ic('user')}</span><h2 style="font-size:16px">Ki csinálja most?</h2></div>
+      <div class="seg" style="margin-top:10px">${['n', 'p'].map(k => `<button data-a="hme" data-k="${k}" class="${me === k ? 'on' : ''}">${esc(who(k))}</button>`).join('')}</div></div>
+    <div class="card"><div class="ch"><span class="mi">${ic('bowl')}</span><h2>Etetés</h2>
+      <div class="dnav"><button class="x" data-a="fday" data-v="-1" aria-label="Előző nap">${ic('left', 'width="18"')}</button><b>${dl}</b><button class="x" data-a="fday" data-v="1" aria-label="Következő nap" ${isT ? 'disabled style="opacity:.3"' : ''}>${ic('right', 'width="18"')}</button></div></div>
+      ${cats.length ? `<div class="fgrid" style="grid-template-columns:76px repeat(${cats.length},minmax(0,1fr))"><span></span>${cats.map(c => `<b class="fcat">${esc(c.name)}</b>`).join('')}
+        ${SLOTS.map(([id, n, icon]) => `<button class="fslot" data-a="feedAll" data-slot="${id}" data-day="${feedDay}" aria-label="${n}: mindenki megkapta">${ic(icon)}${n}</button>${cats.map(c => { const e = fedOf(feedDay, id, c.id); return e
+          ? `<button class="fcell on" data-a="feedInfo" data-id="${e[0]}" aria-label="${esc(c.name)} – ${n}: ${esc(who(e[1].by))} adta">${ic('check')}<small>${esc(who(e[1].by))} · ${hm(e[1].t)}</small></button>`
+          : `<button class="fcell" data-a="feed" data-slot="${id}" data-cat="${c.id}" aria-label="${esc(c.name)} – ${n}: megkapta">adni</button>`; }).join('')}`).join('')}</div>
+        <p class="note" style="margin:10px 0 0">Koppints a cellára, ha megkapta. A napszak nevére koppintva mindenki egyszerre.</p>` : '<p class="empty">Még nincs cica felvéve – lent a Beállításoknál adhatod hozzá.</p>'}</div>
+    <div class="card"><div class="ch"><span class="mi">${ic('litter')}</span><h2>Alom</h2>${last ? `<span class="k">${ago(last.t)}</span>` : ''}</div>
+      <p style="margin:10px 0 12px">${last ? `Utoljára <b>${esc(who(last.by))}</b> takarította, ${new Date(last.t).toLocaleString('hu-HU', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.${late ? ' <b style="color:var(--rose)">Ideje lenne újra!</b>' : ''}` : 'Még nincs bejegyzés.'}</p>
+      <button class="btn pri block" data-a="litter">${ic('check')} Kitakarítva – most</button>
+      ${lits.length ? `<p class="sec">Előzmények</p><ul class="items" style="margin:0">${lits.slice(0, 6).map(l => `<li><span class="nm" style="padding-top:8px">${esc(who(l.by))}<small>${new Date(l.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><button class="x" data-a="delLitter" data-id="${l.id}" aria-label="Bejegyzés törlése">×</button></li>`).join('')}</ul>` : ''}</div>
+    <div class="card"><div class="ch"><span class="mi">${ic('trophy')}</span><h2>Ebben a hónapban</h2></div>
+      <div class="stats3" style="grid-template-columns:1fr 1fr;margin-top:12px">${['n', 'p'].map(k => `<div class="stat"><b>${tot(k)}</b><span>${esc(who(k))}<br>${cnt[k][0]} etetés · ${cnt[k][1]} alom</span></div>`).join('')}</div>
+      <p class="note" style="margin:10px 0 0">${lead ? `${esc(who(lead))} vezet – ${esc(catNames())} hálásak!` : tot('n') ? 'Fej-fej mellett – igazi csapat vagytok.' : 'A hónap még tiszta lap.'}</p></div>`;
+  } else {
+    const sh = shiftOf(k0), next = Array.from({ length: 6 }, (_, i) => addDays(k0, i + 1));
+    const [y, m] = calM.split('-').map(Number), first = new Date(y, m - 1, 1, 12), start = addDays(keyOf(first), -((first.getDay() + 6) % 7));
+    const days = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((k, i) => i < 35 || k.startsWith(calM) || days6(start, calM));
+    body = `
+    <div class="card shiftnow"><span class="mi" style="width:54px;height:54px;border-radius:17px;${sh ? `background:${sh.col};color:#fff` : ''}">${ic('cal')}</span>
+      <div style="flex:1"><span class="note">${esc(who('n'))} ma, ${parseKey(k0).toLocaleDateString('hu-HU', { weekday: 'long' })}</span><div class="big">${sh ? esc(sh.name) : 'Nincs beírva'}</div>
+      ${sh && (sh.from || sh.note) ? `<span class="note">${span(sh)}${sh.from && sh.note ? ' · ' : ''}${esc(sh.note || '')}</span>` : ''}</div>
+      <button class="x" data-a="calDay" data-k="${k0}" aria-label="Mai nap szerkesztése">${ic('pen', 'width="17"')}</button></div>
+    <div class="card"><div class="ch"><h2 style="font-size:16px">A következő napok</h2></div><ul class="items">${next.map(k => { const s = shiftOf(k); return `<li><button class="nm srow" data-a="calDay" data-k="${k}"><span style="flex:1">${parseKey(k).toLocaleDateString('hu-HU', { weekday: 'long' })}<small>${parseKey(k).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}</small></span>${s ? `<span style="text-align:right"><span class="sdot" style="background:${s.col}"></span>${esc(s.name)}<small>${span(s)}${s.note ? (s.from ? ' · ' : '') + esc(s.note) : ''}</small></span>` : '<small>–</small>'}</button></li>`; }).join('')}</ul></div>
+    <div class="card"><div class="ch"><button class="x" data-a="calM" data-v="-1" aria-label="Előző hónap">${ic('left', 'width="18"')}</button><h2 style="text-align:center">${first.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' })}</h2><button class="x" data-a="calM" data-v="1" aria-label="Következő hónap">${ic('right', 'width="18"')}</button></div>
+      <div class="brush">${typesL().map(t => `<button data-a="brush" data-t="${t.id}" class="${brush === t.id ? 'on' : ''}"><i style="background:${SHIFT_COL[(t.col || 0) % SHIFT_COL.length]}"></i>${esc(t.name)}</button>`).join('')}<button data-a="brush" data-t="del" class="${brush === 'del' ? 'on' : ''}">${ic('trash', 'width="14"')}Radír</button></div>
+      <p class="note" style="margin:8px 0 0">${brush ? (brush === 'del' ? 'Koppints a törlendő napokra. A Radírra újra koppintva kikapcsolod.' : 'Koppints a napokra a beíráshoz. A gombra újra koppintva kikapcsolod.') : 'Válassz fent egy műszakot, és koppints a napokra – vagy koppints egy napra az egyedi időhöz és megjegyzéshez.'}</p>
+      <div class="cal">${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'].map(d => `<span class="wd">${d}</span>`).join('')}${days.map(k => { const s = shiftOf(k); return `<button class="cd ${k.startsWith(calM) ? '' : 'out'} ${k === k0 ? 'today' : ''}" data-a="calDay" data-k="${k}"${s ? ` style="background:color-mix(in srgb,${s.col} 18%,var(--card))"` : ''} aria-label="${parseKey(k).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}${s ? ': ' + esc(s.name) : ''}">${parseKey(k).getDate()}${s ? `<i style="background:${s.col}">${esc(s.ab)}</i>${s.from ? `<small>${shortT(s.from)}–${shortT(s.to)}</small>` : ''}` : ''}</button>`; }).join('')}</div>
+      <button class="btn ghost block" style="margin-top:8px" data-a="editTypes">${ic('pen')} Műszakok szerkesztése</button></div>`;
+  }
+  $('#view').innerHTML = `<div class="ptitle"><h1>Otthon</h1>${mascot(homeTab === 'cicak' ? 'happy' : 'wink', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
+    <div class="seg">${[['cicak', 'Cicák'], ['beo', 'Beosztás']].map(([k, n]) => `<button data-a="htab" data-k="${k}" class="${homeTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${syncLine()}${body}
+    <div class="card"><div class="ch"><span class="mi">${ic('pen')}</span><h2>Beállítások</h2></div>
+      <div class="grid2" style="margin-top:12px"><label>Niki neve<input data-hname="n" value="${esc(who('n'))}" maxlength="20"></label><label>Párja neve<input data-hname="p" value="${esc(who('p'))}" maxlength="20"></label></div>
+      <p class="sec">Cicák</p>
+      ${cats.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-cat="${c.id}" value="${esc(c.name)}" maxlength="20" aria-label="Cica neve" style="flex:1"><button class="x" data-a="delCat" data-id="${c.id}" aria-label="${esc(c.name)} törlése">×</button></div>`).join('')}
+      <button class="btn" data-a="addCat">+ Új cica</button>
+      ${DB_URL ? `<p class="sec">Közös használat</p>${homeOn()
+        ? `<p class="note" style="margin-top:0">Ez a telefon össze van kapcsolva. A másik telefont ugyanezzel a kóddal lehet csatlakoztatni.</p><div class="row"><button class="btn pri" data-a="shareHome">${ic('share')} Kód megosztása</button><button class="btn ghost" data-a="leaveHome">Leválasztás</button></div>`
+        : `<p class="note" style="margin-top:0">Kapcsold össze a két telefont, és mindketten ugyanazt a cicanaplót és beosztást látjátok.</p><div class="row"><button class="btn pri" data-a="newHome">Összekapcsolás</button><button class="btn" data-a="joinHome">Van már kódom</button></div>`}` : ''}
+    </div>
+  </div>`;
+  $$('[data-hname]').forEach(i => i.onchange = () => { const v = i.value.trim(); if (v) hset('names/' + i.dataset.hname, v); });
+  $$('input[data-cat]').forEach(i => i.onchange = () => { const v = i.value.trim(); if (v) hset(`cats/${i.dataset.cat}/name`, v); });
+}
+// show a 6th calendar row only when the month needs it
+function days6(start, m) { return addDays(start, 35).startsWith(m); }
+
+function openShift(k) {
+  const s = (H.shifts || {})[k] || null, tt = id => (H.types || {})[id];
+  let tp = s ? s.tp : null; const T = typesL(), eff = shiftOf(k);
+  sheet(`${head(parseKey(k).toLocaleDateString('hu-HU', { weekday: 'long', month: 'long', day: 'numeric' }))}
+    <div class="chips" id="stp">${T.map(t => `<button class="chip ${tp === t.id ? 'on' : ''}" data-t="${t.id}">${esc(t.name)}</button>`).join('')}<button class="chip ${tp === 'x' ? 'on' : ''}" data-t="x">Egyedi</button></div>
+    <div class="grid2" style="margin-top:12px"><label>Kezdés<input type="time" id="sFrom" value="${esc(eff ? eff.from : '')}"></label><label>Vége<input type="time" id="sTo" value="${esc(eff ? eff.to : '')}"></label>
+      <label style="grid-column:1/-1">Megjegyzés<input id="sNote" maxlength="60" value="${esc(s && s.note || '')}" placeholder="pl. csere, túlóra, oktatás"></label></div>
+    <button class="btn pri block" style="margin-top:14px" id="sSave">Mentés</button>${s ? `<button class="btn ghost block" style="margin-top:6px" id="sDel">${ic('trash')} Nap törlése</button>` : ''}`, () => {
+    $('#stp').onclick = e => { const b = e.target.closest('button'); if (!b) return; tp = b.dataset.t; $$('#stp .chip').forEach(x => x.classList.toggle('on', x === b)); const t = tt(tp); if (t) { $('#sFrom').value = t.from || ''; $('#sTo').value = t.to || ''; } };
+    $('#sSave').onclick = () => {
+      if (!tp) { toast('Válassz egy műszakot vagy az Egyedit.'); return; }
+      const t = tt(tp) || {}, f = $('#sFrom').value, to = $('#sTo').value, n = $('#sNote').value.trim(), v = { tp };
+      if (tp === 'x' || f !== (t.from || '')) v.from = f; if (tp === 'x' || to !== (t.to || '')) v.to = to; if (n) v.note = n;
+      hset('shifts/' + k, v); closeSheet(); toast('Beosztás mentve.');
+    };
+    if (s) $('#sDel').onclick = () => { hset('shifts/' + k, null); closeSheet(); };
+  });
+}
+function openTypes() {
+  sheet(`${head('Műszakok')}<p class="note" style="margin-top:0">Név, rövidítés (ez látszik a naptárban) és időpont. A módosítás azonnal mentődik.</p>
+    ${typesL().map(t => `<div class="tyrow" data-id="${t.id}"><span class="sdot" style="background:${SHIFT_COL[(t.col || 0) % SHIFT_COL.length]}"></span><input data-f="name" value="${esc(t.name)}" maxlength="20" aria-label="Név"><input data-f="ab" value="${esc(t.ab || '')}" maxlength="3" aria-label="Rövidítés"><button class="x" data-a="delType" data-id="${t.id}" aria-label="${esc(t.name)} törlése">×</button><input type="time" data-f="from" value="${esc(t.from || '')}" aria-label="Kezdés" style="grid-column:2"><input type="time" data-f="to" value="${esc(t.to || '')}" aria-label="Vége" style="grid-column:3"></div>`).join('')}
+    <button class="btn block" style="margin-top:12px" data-a="addType">+ Új műszak</button>`, sh => {
+    sh.onchange = e => { const i = e.target, r = i.closest('.tyrow'); if (!r || !i.dataset.f) return; const v = i.value.trim(); if (i.dataset.f === 'name' && !v) return; hset(`types/${r.dataset.id}/${i.dataset.f}`, i.dataset.f === 'ab' ? v.toUpperCase() : v); };
+  });
+}
+function newCode() { const al = 'abcdefghjkmnpqrstuvwxyz23456789', a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, b => al[b % al.length]).join(''); }
+const fmtCode = c => String(c).match(/.{1,4}/g).join('-');
+async function createHome() {
+  const code = newCode();
+  try { const r = await fetch(`${DB_URL}/h/${code}.json`, { method: 'PUT', body: JSON.stringify(H) }); if (!r.ok) throw r.status; }
+  catch (e) { toast('Nem sikerült kapcsolódni. Van internet?'); return; }
+  S.home = { code, me: meK() }; save(true); HQ = {}; saveHQ(); connectH(); renderHome(); A.shareHome();
+}
+async function joinHome(raw, me, name) {
+  const code = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (code.length < 20) { toast('Ez a kód túl rövid – ellenőrizd.'); return false; }
+  let data;
+  try { const r = await fetch(`${DB_URL}/h/${code}.json`); if (!r.ok) throw r.status; data = await r.json(); }
+  catch (e) { toast('Nem sikerült kapcsolódni. Van internet?'); return false; }
+  if (!data) { toast('Nincs ilyen kód. Ellenőrizd, és próbáld újra.'); return false; }
+  disconnectH(); H = normH(data); saveH(); HQ = {}; saveHQ(); S.home = { code, me }; save(true);
+  if (name) hset('names/' + me, name);
+  connectH(); return true;
+}
+function openJoin(fromOnb) {
+  let me = fromOnb ? 'p' : meK(), done = false;
+  sheet(`${head('Csatlakozás kóddal')}<p class="note" style="margin-top:0">Illeszd be a kódot, amit a másik telefonon az Otthon → Beállítások → Kód megosztása mutat.</p>
+    <label>Kód<input id="jCode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx"></label>
+    <p class="sec">Ki vagy?</p><div class="seg" id="jMe">${['n', 'p'].map(k => `<button data-k="${k}" class="${me === k ? 'on' : ''}">${k === 'n' ? 'Niki vagyok' : 'A párja vagyok'}</button>`).join('')}</div>
+    <label id="jNameL" style="display:block;margin-top:12px">A neved<input id="jName" maxlength="20" value="${me === 'p' && who('p') !== 'Párom' ? esc(who('p')) : ''}"></label>
+    <button class="btn pri block" style="margin-top:14px" id="jGo">Csatlakozás</button>`, () => {
+    const upd = () => { $('#jNameL').style.display = me === 'p' ? '' : 'none'; };
+    $('#jMe').onclick = e => { const b = e.target.closest('button'); if (!b) return; me = b.dataset.k; $$('#jMe button').forEach(x => x.classList.toggle('on', x === b)); upd(); }; upd();
+    $('#jGo').onclick = async () => {
+      const b = $('#jGo'), name = me === 'p' ? $('#jName').value.trim() : ''; b.disabled = true;
+      const ok = await joinHome($('#jCode').value, me, name); b.disabled = false; if (!ok) return;
+      done = true;
+      if (fromOnb) { S.profile.onboarded = true; if (name) S.profile.name = name; save(true); }
+      closeSheet(); homeTab = 'cicak'; location.hash = 'otthon'; route(); confetti(); toast('Összekapcsolva! Mostantól közös a napló.');
+    };
+  }, () => { if (fromOnb && !done && !S.profile.onboarded) onboarding(); });
+}
+function feedNow(d, slot, list) {
+  if (!list.length) { toast('Ebben a napszakban már mindenki kapott.'); return; }
+  const map = {}, ids = [], by = meK(), t = Date.now();
+  for (const c of list) { const id = uid() + c.id.slice(0, 4); ids.push(id); map['feed/' + id] = { d, slot, cat: c.id, by, t }; }
+  hput(map);
+  toast(`${list.map(c => c.name).join(' és ')} megkapta${list.length > 1 ? 'k' : ''} – köszi, ${who(by)}!`, 'Visszavonás', () => hput(Object.fromEntries(ids.map(id => ['feed/' + id, null]))));
+}
+const HA = {
+  goHome: () => { closeSheet(); homeTab = 'cicak'; location.hash = 'otthon'; },
+  htab: el => { homeTab = el.dataset.k; brush = null; renderHome(); },
+  hme: el => { S.home.me = el.dataset.k; save(); renderHome(); },
+  fday: el => { feedDay = addDays(feedDay, +el.dataset.v); renderHome(); },
+  feed: el => { const c = (H.cats || {})[el.dataset.cat]; if (c) feedNow(feedDay, el.dataset.slot, [Object.assign({ id: el.dataset.cat }, c)]); },
+  feedAll: el => { const d = el.dataset.day || feedDay, slot = el.dataset.slot; feedNow(d, slot, catsL().filter(c => !fedOf(d, slot, c.id))); },
+  feedInfo: el => {
+    const id = el.dataset.id, f = (H.feed || {})[id]; if (!f) return; const c = (H.cats || {})[f.cat], sl = SLOTS.find(s => s[0] === f.slot);
+    sheet(`${head(`${esc(c ? c.name : 'Cica')} · ${sl ? sl[1] : ''}`)}<p style="margin-top:0">${esc(who(f.by))} adta, ${new Date(f.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}.</p>
+      <button class="btn block" data-a="feedWho" data-id="${id}">Inkább ${esc(who(otherK(f.by)))} adta</button><button class="btn ghost block" style="margin-top:6px" data-a="feedDel" data-id="${id}">${ic('trash')} Mégsem kapott – törlés</button>`);
+  },
+  feedWho: el => { const f = (H.feed || {})[el.dataset.id]; if (f) hset(`feed/${el.dataset.id}/by`, otherK(f.by)); closeSheet(); },
+  feedDel: el => { hset('feed/' + el.dataset.id, null); closeSheet(); },
+  litter: () => {
+    if ($('#sheetWrap').classList.contains('on')) closeSheet();
+    const id = uid(), by = meK(); hset('litter/' + id, { t: Date.now(), by });
+    toast(`Alom kész – ${who(by)}, hős vagy!`, 'Visszavonás', () => hset('litter/' + id, null));
+  },
+  delLitter: el => { const id = el.dataset.id, l = (H.litter || {})[id]; if (!l) return; hset('litter/' + id, null); toast('Bejegyzés törölve.', 'Visszavonás', () => hset('litter/' + id, l)); },
+  calM: el => { const [y, m] = calM.split('-').map(Number); calM = keyOf(new Date(y, m - 1 + +el.dataset.v, 1, 12)).slice(0, 7); renderHome(); },
+  brush: el => { brush = brush === el.dataset.t ? null : el.dataset.t; renderHome(); },
+  calDay: el => {
+    const k = el.dataset.k;
+    if (brush && el.closest('.cal')) { const s = (H.shifts || {})[k]; hset('shifts/' + k, brush === 'del' || (s && s.tp === brush) ? null : { tp: brush }); return; }
+    openShift(k);
+  },
+  editTypes: () => openTypes(),
+  addType: () => { const T = typesL(); hset('types/' + uid(), { name: 'Új műszak', ab: 'ÚJ', from: '08:00', to: '16:00', col: (T.length + 5) % SHIFT_COL.length, o: T.reduce((a, t) => Math.max(a, t.o || 0), 0) + 1 }); openTypes(); },
+  delType: el => { const id = el.dataset.id, t = (H.types || {})[id]; if (!t) return; hset('types/' + id, null); openTypes(); toast(`${t.name} törölve. A már beírt napok megmaradnak.`, 'Visszavonás', () => { hset('types/' + id, t); openTypes(); }); },
+  addCat: () => { const C = catsL(); hset('cats/' + uid(), { name: 'Új cica', o: C.reduce((a, c) => Math.max(a, c.o || 0), 0) + 1 }); },
+  delCat: el => { const id = el.dataset.id, c = (H.cats || {})[id]; if (!c) return; hset('cats/' + id, null); toast(`${c.name} kivéve a listából.`, 'Visszavonás', () => hset('cats/' + id, c)); },
+  newHome: () => createHome(),
+  joinHome: () => openJoin(false),
+  shareHome: () => {
+    if (!homeOn()) return;
+    sheet(`${head('Összekapcsolás')}<p style="margin-top:0">A másik telefonon nyisd meg az appot (<b>${esc(location.host + location.pathname)}</b>), és add hozzá a főképernyőhöz. Utána: <b>Otthon</b> → Beállítások → <b>Van már kódom</b>, és illeszd be ezt a kódot:</p>
+      <div class="code">${fmtCode(S.home.code)}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-a="copyCode">Kód másolása</button>${navigator.share ? `<button class="btn" data-a="sysShare">${ic('share')} Küldés…</button>` : ''}</div>
+      <p class="note">A kódot csak ketten ismerjétek: aki tudja, látja és szerkesztheti a cicanaplót és a beosztást.</p>`);
+  },
+  copyCode: async () => { try { await navigator.clipboard.writeText(fmtCode(S.home.code)); toast('Kód kimásolva.'); } catch (e) { toast('Jelöld ki a kódot, és másold ki kézzel.'); } },
+  sysShare: () => navigator.share({ text: `Csatlakozz a közös cicanaplóhoz! Nyisd meg: ${location.origin + location.pathname} → Otthon → Beállítások → Van már kódom, és add meg ezt a kódot: ${fmtCode(S.home.code)}` }).catch(() => {}),
+  leaveHome: () => sheet(`${head('Leválasztod a telefont?')}<p>Ez a telefon nem kap több frissítést a közös naplóból. Az eddigi bejegyzések itt is megmaradnak, és a kóddal bármikor újra csatlakozhatsz.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="leaveYes">Leválasztás</button>`),
+  leaveYes: () => { disconnectH(); S.home = { me: meK() }; save(true); HQ = {}; saveHQ(); closeSheet(); renderHome(); toast('Leválasztva.'); },
+};
 
 /* ---------- actions ---------- */
 const A = {
@@ -999,15 +1296,15 @@ const A = {
   delSess: el => { const id = el.dataset.id, i = S.sessions.findIndex(s => s.id === id); if (i < 0) return; const [s] = S.sessions.splice(i, 1); const dk = keyOf(new Date(s.start)), d = day(dk), bi = d.burn.findIndex(b => b.session === id), b = bi >= 0 ? d.burn.splice(bi, 1)[0] : null; save(); closeSheet(); refresh();
     toast('Edzés törölve.', 'Visszavonás', () => { S.sessions.splice(i, 0, s); if (b) day(dk).burn.push(b); save(); refresh(); }); },
   statN: el => { statN = +el.dataset.n; renderProgress(); },
-  export: () => download(S, ''),
+  export: () => download(Object.assign({}, S, { homeData: H }), ''),
   exportP: async () => {
     toast('Fotók csomagolása…');
     const toURL = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
     const ph = []; for (const p of photos) ph.push({ id: p.id, d: p.d, t: p.t, pose: p.pose, note: p.note, img: await toURL(p.blob), th: await toURL(p.thumb) });
-    download(Object.assign({}, S, { photos: ph }), '-fotokkal');
+    download(Object.assign({}, S, { homeData: H, photos: ph }), '-fotokkal');
   },
   wipe: () => sheet(`${head('Minden adat törlése?')}<p>Ez véglegesen töröl minden naplót, edzést, fotót és beállítást erről a telefonról. Előtte érdemes egy mentést készíteni.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="wipeYes">Igen, mindent törlök</button>`),
-  wipeYes: async () => { localStorage.removeItem(KEY); try { await PDB.clear(); } catch (e) {} photos = []; S = loadState(); closeSheet(); location.hash = 'ma'; onboarding(); },
+  wipeYes: async () => { localStorage.removeItem(KEY); disconnectH(); localStorage.removeItem(HKEY); localStorage.removeItem(HQKEY); H = homeDefaults(); HQ = {}; try { await PDB.clear(); } catch (e) {} photos = []; S = loadState(); closeSheet(); location.hash = 'ma'; onboarding(); },
   mood: el => { const d = day(), m = el.dataset.m; if (d.mood === m) { delete d.mood; } else { d.mood = m; d.moodR = Math.floor(Math.random() * D.msg.moodReply[m].length); } save(); renderToday(); },
   readMsg: el => { const m = S.inbox.find(x => x.id === el.dataset.id); if (m) m.read = true; save(); renderToday(); },
   pushOn: () => pushOn(),
@@ -1018,6 +1315,7 @@ const A = {
   delPhoto: el => sheet(`${head('Törlöd a fotót?')}<p>A fotó végleg törlődik erről a telefonról.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="delPhotoYes" data-id="${esc(el.dataset.id)}">Igen, törlöm</button>`),
   delPhotoYes: async el => { const id = el.dataset.id; try { await PDB.del(id); } catch (e) {} photos = photos.filter(p => p.id !== id); closeSheet(); renderProgress(); toast('Fotó törölve.'); },
 };
+Object.assign(A, HA);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = A[el.dataset.a]; if (!f) return;
@@ -1035,6 +1333,7 @@ function download(obj, suffix) {
 route();
 loadPhotos();
 initPush();
+connectH(); flushH();
 if (!S.profile.onboarded) onboarding();
 if (S.active) toast('Folyamatban van egy edzés.', 'Folytatás', () => openSession());
 // refresh the "today" view when the date changes while the app stays open

@@ -3,7 +3,7 @@
 // OneSignal push support lives in this same worker (one service worker per scope).
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) { /* offline or blocked: app still works */ }
 
-const VERSION = 'niki-v5';
+const VERSION = 'niki-v6';
 const SHELL = ['./', './index.html', './app.css', './app.js', './data.js', './config.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.hostname.endsWith('openfoodfacts.org') || url.hostname.endsWith('onesignal.com')) return;
+  if (e.request.method !== 'GET' || url.hostname.endsWith('openfoodfacts.org') || url.hostname.endsWith('onesignal.com') || /firebasedatabase\.app$|firebaseio\.com$/.test(url.hostname)) return;
   const cacheable = url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.hostname);
   if (!cacheable) return;
   e.respondWith(caches.open(VERSION).then(async cache => {
