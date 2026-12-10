@@ -23,6 +23,12 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   (`firebaseDbUrl` in config.js; empty = local only). Data under `/h/<24-char random household code>`; rules allow
   read/write only on paths with code length >= 20. Local cache `niki-app:home`, offline write queue `niki-app:homeq`,
   live updates via EventSource (`put`/`patch` events). `S.home = {code, me: 'n'|'p'}` per device.
+  Otthon has 3 sub-tabs: Cicák, Teendők (shared to-do + shopping list `todos/{id}: {txt, l:'t'|'s', by, t, done:{by,t}}`,
+  chores `chores/{id}: {name, every(days), o}` + `choreLog/{id}: {c, by, t}`, monthly score), Beosztás. Default chores use fixed ids and are
+  written to the DB on the first chore change (`ensureChores`, flag `cs`). Shared special dates `dates: {anniv, bday}` (YYYY-MM-DD).
+- Easter eggs: December snow + Santa hat on Nyuszi, special-day messages (`D.msg.special`, Easter computed, anniversary/birthday,
+  every 100th day together) with one-time confetti (`S.eggs`), 5 quick taps on Nyuszi, long-press on the centre + button,
+  secret words in food search (`D.msg.words`), h:h times (11:11) in the bubble.
   Profile ("Én") moved from the tab bar to the round user button in page headers.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.
