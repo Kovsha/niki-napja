@@ -47,6 +47,11 @@ const ICON = {
   cart: '<path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   broom: '<path d="M15 3l-4.2 8.6"/><path d="M7.2 10.2l7 3.4-1.9 7.4c-3.4-.4-7.2-2.7-8.8-5.8z"/><path d="M8.6 17.6l1.2-2.2M6 15.6l1.6-1.6"/>',
   gift: '<rect x="3.5" y="8" width="17" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M12 8c-1-3-5-4.5-5.5-2S10 8 12 8zM12 8c1-3 5-4.5 5.5-2S14 8 12 8z"/>',
+  carrot: '<path d="M5 19c3-1 8-4.5 10.5-8a2.6 2.6 0 0 0-3.6-3.6C8.5 10 6 16 5 19z"/><path d="M14.5 8.8c1-2 3-3 5.2-2.8M14.6 8.6c1.7-1.4 2.5-3.4 2.2-5.6"/><path d="M8.5 14.5l1.5 1.2M10.6 11.4l1.4 1.1"/>',
+  wheel: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+  chat: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 13.2s-2.6-1.5-2.6-3c0-1.4 1.9-1.8 2.6-.6.7-1.2 2.6-.8 2.6.6 0 1.5-2.6 3-2.6 3z"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/>',
+  game: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.5h.01"/>',
   compare: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>';
@@ -62,7 +67,7 @@ const DEF = { name: 'Niki', sex: 'f', age: 28, h: 165, w: 62, targetW: 58, act: 
 function loadState() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   s = s && typeof s === 'object' ? s : {};
-  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked, eggs: s.eggs || {}, wsum: !!s.wsum, home: Object.assign({ me: 'n' }, s.home) };
+  return { profile: Object.assign({}, DEF, s.profile), days: s.days || {}, weights: s.weights || [], sessions: s.sessions || [], custom: s.custom || [], products: s.products || {}, recent: s.recent || [], favs: s.favs || [], active: s.active || null, inbox: s.inbox || [], pushAsked: !!s.pushAsked, eggs: s.eggs || {}, wsum: !!s.wsum, games: s.games || {}, wheel: s.wheel || null, home: Object.assign({ me: 'n' }, s.home) };
 }
 let S = loadState();
 let saveT;
@@ -234,7 +239,7 @@ function renderToday() {
     <div class="macros">${[['Fehérje', 'p'], ['Szénhidrát', 'c'], ['Zsír', 'f']].map(([n, k]) => `<div class="mac"><span>${n}</span><div class="mbar"><i style="width:${Math.min(100, s[k] / t[k] * 100)}%"></i></div><small>${r0(s[k])} / ${r0(t[k])} g</small></div>`).join('')}</div>
   </section>
   <div class="pad">
-    ${inboxCard()}${dailyCard(d)}${pushPrompt()}${homeCard()}
+    ${notesCard()}${inboxCard()}${dailyCard(d)}${pushPrompt()}${homeCard()}
     <div class="card reco">${mascot(rec.a === 'water' ? 'thirsty' : 'wink')}<div style="flex:1"><p id="recoT">${rec.text}</p>${rec.btn ? `<button class="link" data-a="reco" data-t="${rec.a}" data-v="${esc(rec.v ?? '')}" style="margin-top:6px;font-size:14px">${rec.btn} →</button>` : ''}</div></div>
     ${MEALS.map(([id, n, icon, col]) => { const es = d.entries.filter(e => e.meal === id), ms = sum(es); return `
     <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása">${PLUS}</button></div>
@@ -445,7 +450,7 @@ let onSheetClose = null;
 function sheet(html, mount, onClose) {
   stopScanner();
   if (onSheetClose) { const f = onSheetClose; onSheetClose = null; f(); }
-  const w = $('#sheetWrap'), s = $('#sheet');
+  const w = $('#sheetWrap'), s = $('#sheet'); s.classList.remove('glassy');
   s.innerHTML = '<div class="grab"></div>' + html; w.classList.add('on'); document.body.style.overflow = 'hidden'; s.scrollTop = 0;
   onSheetClose = onClose || null; if (mount) mount(s);
 }
@@ -468,7 +473,8 @@ function quickAdd() {
       <button data-a="goTrain"><span class="mi" style="background:#9b355322;color:#9b3553">${ic('dumbbell')}</span>Edzés</button>
       <button data-a="goHome"><span class="mi" style="background:#c99a5c22;color:#c99a5c">${ic('paw')}</span>Cicák etetése</button>
       <button data-a="litter"><span class="mi" style="background:#8a683d22;color:#8a683d">${ic('litter')}</span>Alom kész</button>
-      <button data-a="goTodo"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('list')}</span>Teendők</button></div>`,
+      <button data-a="goTodo"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('list')}</span>Teendők</button>
+      <button data-a="goPlay"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('game')}</span>Játszótér</button></div>`,
     null, () => $('#fab').classList.remove('open'));
 }
 
@@ -1066,7 +1072,7 @@ const CHORE_DEF = [['mosogatas', 'Mosogatás', 1], ['konyha', 'Konyhapult, tűzh
 function choreDefaults() { return Object.fromEntries(CHORE_DEF.map(([id, name, every], i) => [id, { name, every, o: i + 1 }])); }
 function normH(d) {
   d = d && typeof d === 'object' ? d : {};
-  return { names: (x => (x.p === 'Párom' && (x.p = 'Laci'), x))(Object.assign({ n: 'Niki', p: 'Laci' }, d.names)), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
+  return { names: (x => (x.p === 'Párom' && (x.p = 'Laci'), x))(Object.assign({ n: 'Niki', p: 'Laci' }, d.names)), cats: d.cats || {}, types: d.types || {}, feed: d.feed || {}, litter: d.litter || {}, shifts: d.shifts || {}, coupons: d.coupons || {}, cpool: d.cpool || {}, quiz: d.quiz || {}, notes: d.notes || {}, todos: d.todos || {}, chores: d.chores || (d.cs ? {} : choreDefaults()), choreLog: d.choreLog || {}, cs: d.cs || 0, dates: d.dates || {} };
 }
 let H = (() => { try { const x = JSON.parse(localStorage.getItem(HKEY)); if (x) return normH(x); } catch (e) {} return homeDefaults(); })();
 let HQ = (() => { try { return JSON.parse(localStorage.getItem(HQKEY)) || {}; } catch (e) { return {}; } })();
@@ -1135,7 +1141,8 @@ addEventListener('online', () => { if (homeOn()) { disconnectH(); connectH(); fl
 let hPend = false;
 function homeChanged() {
   if (cur === 'otthon') { const a = document.activeElement; if (a && a.matches && a.matches('#view input')) { hPend = true; return; } renderHome(); }
-  else if (cur === 'ma') { const hc = $('#homeCard'); if (hc) hc.outerHTML = homeCard(); }
+  else if (cur === 'ma') { const hc = $('#homeCard'); if (hc) hc.outerHTML = homeCard(); const nc = $('#notesCard'); if (nc) nc.outerHTML = notesCard(); }
+  updateGrab();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (hPend && cur === 'otthon' && !(document.activeElement && document.activeElement.matches('#view input'))) { hPend = false; renderHome(); } }, 60));
 
@@ -1478,6 +1485,328 @@ const HA = {
 };
 
 /* ---------- actions ---------- */
+/* ---------- PLAYGROUND (Játszótér) ---------- */
+const GS = () => (S.games = S.games || {});
+const backV = n => /[aáoóuú]/i.test(String(n));
+const dat = n => n + (backV(n) ? 'nak' : 'nek'), abl = n => n + (backV(n) ? 'tól' : 'től');
+const notesL = () => Object.entries(H.notes || {}).filter(([, x]) => x && x.txt).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => a.t - b.t);
+const unreadNotes = () => notesL().filter(x => x.to === meK() && !x.read);
+const quizL = () => Object.entries(H.quiz || {}).filter(([, x]) => x && x.q && Array.isArray(x.a)).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => a.t - b.t);
+const quizOpen = () => quizL().filter(x => x.by !== meK() && !x.ans);
+const playBadge = () => unreadNotes().length + quizOpen().length;
+function updateGrab() { const b = $('#pbadge'); if (!b) return; const n = playBadge(); b.textContent = n || ''; b.style.display = n ? '' : 'none'; }
+const glassy = f => s => { s.classList.add('glassy'); if (f) f(s); };
+
+function openPlay() {
+  { const t = $('#toast'); if (t) t.classList.remove('on'); }
+  const me = meK(), ot = otherK(me), qn = quizOpen().length, un = unreadNotes().length, cpT = couponOfDay();
+  const tile = (g, name, icon, sub, col, badge) => `<button class="ptile" data-a="pl" data-g="${g}"><span class="mi" style="background:${col}24;color:${col}">${ic(icon)}</span><b>${name}</b><small>${sub}</small>${badge ? `<i class="pb">${badge}</i>` : ''}</button>`;
+  sheet(`${head('Játszótér')}
+    <p class="sec" style="margin-top:0">Játékok</p><div class="plgrid">
+      ${tile('jump', 'Nyuszi-ugróka', 'carrot', `Rekord: ${GS().jump || 0}`, '#c97b63')}
+      ${tile('cats', 'Cica-reflex', 'paw', `Rekord: ${GS().cats || 0}`, '#c99a5c')}
+      ${tile('kcal', 'Melyik a több?', 'flame', `Legjobb sorozat: ${GS().kcal || 0}`, '#9b3553')}</div>
+    <p class="sec">Kettőnknek</p><div class="plgrid">
+      ${tile('note', `Üzenet ${esc(dat(who(ot)))}`, 'chat', un ? `${un} új üzeneted van` : 'Pár kedves szó', '#b0476a', un)}
+      ${tile('quiz', 'Mennyire ismersz?', 'quiz', qn ? `${qn} kérdés vár rád` : 'Kvíz kettőtöknek', '#6f93c7', qn)}
+      ${tile('coupon', 'Szerelmes kuponok', 'gift', me === 'n' ? (cpT ? 'A mai kupon megvan' : 'Ma még kaparhatsz!') : `${esc(who('n'))} kuponjai`, '#9b3553', me === 'n' && !cpT ? '!' : 0)}
+      ${tile('wheel', 'Döntés-kerék', 'wheel', 'Mit együnk? Mit csináljunk?', '#5f8f77')}</div>`, glassy());
+}
+
+/* --- Game 1: Nyuszi-ugróka --- */
+function gameJump() {
+  sheet(`${head('Nyuszi-ugróka', 'play')}<div class="gwrap" id="gw"><canvas id="gc"></canvas>
+    <div class="gov" id="gov"><b>Koppints az ugráshoz!</b><span>Gyűjtsd a répát, ugord át a brokkolit. A levegőben még egyszer ugorhatsz.</span><button class="btn pri" id="gGo">Indulás</button></div></div>
+    <p class="note" id="gInfo" style="text-align:center">Rekord: ${GS().jump || 0}</p>`, glassy(s => {
+    const cv = $('#gc', s), wrap = $('#gw', s), x = cv.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
+    const W = wrap.clientWidth, Hh = 270; cv.width = W * dpr; cv.height = Hh * dpr; cv.style.height = Hh + 'px'; x.scale(dpr, dpr);
+    const svg = mascot('happy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ');
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const G = Hh - 38; let st = null;
+    const reset = () => ({ y: G - 46, vy: 0, jumps: 0, sp: 240, dist: 0, car: 0, obs: [], next: 380, t: null, alive: true, clouds: [[60, 40], [220, 70], [340, 30]] });
+    function draw() {
+      const g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#fbe3e6'); g.addColorStop(1, '#fdf3ec'); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+      x.fillStyle = 'rgba(255,255,255,.85)'; for (const c of st.clouds) { x.beginPath(); x.arc(c[0], c[1], 16, 0, 7); x.arc(c[0] + 18, c[1] - 6, 20, 0, 7); x.arc(c[0] + 38, c[1], 15, 0, 7); x.fill(); }
+      x.fillStyle = '#cfe3c8'; x.fillRect(0, G, W, Hh - G); x.fillStyle = '#a9cf9c'; for (let i = -((st.dist * 1) % 24); i < W; i += 24) x.fillRect(i, G, 12, 4);
+      for (const o of st.obs) {
+        if (o.k === 'b') { x.fillStyle = '#7da35f'; x.fillRect(o.x + 11, o.y + 16, 8, 18); x.fillStyle = '#3f7a3a'; [[8, 14, 10], [22, 12, 11], [15, 6, 10]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(o.x + dx, o.y + dy, r, 0, 7); x.fill(); }); }
+        else { x.save(); x.translate(o.x + 12, o.y + 14); x.rotate(.5); x.fillStyle = '#ee8a3c'; x.beginPath(); x.moveTo(-6, -10); x.lineTo(6, -10); x.lineTo(0, 14); x.closePath(); x.fill(); x.fillStyle = '#5f9a4c'; x.fillRect(-5, -16, 3, 7); x.fillRect(1, -17, 3, 8); x.restore(); }
+      }
+      x.save(); x.translate(62, st.y + 23); x.rotate(st.y < G - 47 ? -.18 : Math.sin(st.dist / 18) * .06); if (img.complete) x.drawImage(img, -26, -26, 52, 52); x.restore();
+      x.fillStyle = '#6e1f3a'; x.font = '700 16px "Plus Jakarta Sans",sans-serif'; x.textAlign = 'right'; x.fillText(score(), W - 14, 26);
+      x.font = '600 12px "Plus Jakarta Sans",sans-serif'; x.fillText(`répa: ${st.car}`, W - 14, 44); x.textAlign = 'left';
+    }
+    const score = () => Math.floor(st.dist / 40) + st.car * 5;
+    function step(t) {
+      if (!cv.isConnected || !st || !st.alive) return;
+      const dt = Math.min(.035, st.t == null ? 0 : (t - st.t) / 1000); st.t = t;
+      st.sp = Math.min(560, st.sp + 9 * dt); const dx = st.sp * dt; st.dist += dx;
+      st.vy += 2500 * dt; st.y += st.vy * dt; if (st.y >= G - 46) { st.y = G - 46; st.vy = 0; st.jumps = 0; }
+      for (const c of st.clouds) { c[0] -= dx * .25; if (c[0] < -70) c[0] = W + 20 + Math.random() * 60; }
+      st.next -= dx;
+      if (st.next <= 0) {
+        if (Math.random() < .35) st.obs.push({ k: 'c', x: W + 10, y: G - 70 - Math.random() * 70, w: 22, h: 26 });
+        else st.obs.push({ k: 'b', x: W + 10, y: G - 34, w: 30, h: 34 });
+        st.next = 200 + Math.random() * 260 + st.sp * .25;
+      }
+      for (const o of st.obs) o.x -= dx;
+      st.obs = st.obs.filter(o => o.x > -40 && !o.got);
+      const bx = 44, by = st.y + 8, bw = 34, bh = 36;
+      for (const o of st.obs) if (bx < o.x + o.w - 4 && bx + bw > o.x + 4 && by < o.y + o.h - 2 && by + bh > o.y + 4) {
+        if (o.k === 'c') { o.got = true; st.car++; } else { over(); return; }
+      }
+      draw(); requestAnimationFrame(step);
+    }
+    function over() {
+      st.alive = false; draw(); const sc = score(), best = GS().jump || 0, rec = sc > best;
+      if (rec) { GS().jump = sc; save(); if (sc > 0) confetti(); }
+      $('#gov', s).innerHTML = `<b>${rec && sc > 0 ? 'Új rekord!' : 'Hoppá, brokkoli!'}</b><span>${sc} pont · ${st.car} répa${rec ? '' : ` · rekord: ${best}`}</span><button class="btn pri" id="gGo">Még egyszer</button>`;
+      $('#gov', s).classList.remove('off'); $('#gGo', s).onclick = start; $('#gInfo', s).textContent = `Rekord: ${GS().jump || 0}`;
+    }
+    function start() { st = reset(); $('#gov', s).classList.add('off'); requestAnimationFrame(step); }
+    const jump = e => { if (!st || !st.alive || e.target.closest('button')) return; e.preventDefault(); if (st.jumps < 2) { st.vy = st.jumps ? -720 : -860; st.jumps++; } };
+    wrap.addEventListener('pointerdown', jump);
+    $('#gGo', s).onclick = start; st = reset(); img.onload = draw; draw();
+  }));
+}
+
+/* --- Game 2: Cica-reflex --- */
+function catFace(col, ink = '#3c1628') {
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 22L10 6l14 9M48 22l2-16-14 9" fill="${col}"/><path d="M14 18l-1-8 7 5M46 18l1-8-7 5" fill="#f4a9b8"/><ellipse cx="30" cy="34" rx="21" ry="19" fill="${col}"/>
+    <ellipse cx="22" cy="31" rx="3" ry="4" fill="${ink}"/><ellipse cx="38" cy="31" rx="3" ry="4" fill="${ink}"/><circle cx="23" cy="29.6" r="1" fill="#fff"/><circle cx="39" cy="29.6" r="1" fill="#fff"/>
+    <path d="M28 38h4l-2 2.2z" fill="#e27f95"/><path d="M30 40.5q-2.5 3-5 1M30 40.5q2.5 3 5 1" stroke="${ink}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M8 36h9M8 40l9-1.5M52 36h-9M52 40l-9-1.5" stroke="${ink}" stroke-width=".9" opacity=".5"/></svg>`;
+}
+const CUKE = '<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="rotate(-35 30 30)"><rect x="9" y="22" width="42" height="16" rx="8" fill="#5f9a4c"/><rect x="12" y="25" width="36" height="5" rx="2.5" fill="#86bf6c"/><circle cx="20" cy="33" r="1.2" fill="#2f5d2a"/><circle cx="32" cy="34" r="1.2" fill="#2f5d2a"/><circle cx="42" cy="32" r="1.2" fill="#2f5d2a"/></g></svg>';
+function gameCats() {
+  const cats = catsL().length ? catsL() : [{ id: 'yuki', name: 'Yuki' }, { id: 'hina', name: 'Hina' }];
+  const COL = ['#f3ece4', '#b9aeb4', '#e9b27a', '#8b7a74'];
+  sheet(`${head('Cica-reflex', 'play')}<div class="cbar2"><span id="cScore">0 pont</span><i><b id="cTime"></b></i><span id="cLeft">30 mp</span></div>
+    <div class="gwrap"><div class="cgrid" id="cg">${Array.from({ length: 9 }, (_, i) => `<button class="hole" data-i="${i}" aria-label="Kosár ${i + 1}"><span class="bask"></span></button>`).join('')}</div>
+    <div class="gov" id="gov"><b>Etesd meg a cicákat!</b><span>Koppints ${esc(cats.map(c => c.name).join(' és '))} fejére, amikor kikukucskál. Az uborkát hagyd, attól megijednek!</span><button class="btn pri" id="gGo">Indulás</button></div></div>
+    <p class="note" id="gInfo" style="text-align:center">Rekord: ${GS().cats || 0}</p>`, glassy(s => {
+    const holes = $$('.hole', s), cg = $('#cg', s); let sc = 0, end = 0, live = false, tm = null;
+    const setSc = () => { $('#cScore', s).textContent = `${sc} pont`; };
+    function pop() {
+      if (!live || !cg.isConnected) { live = false; return; }
+      const free = holes.filter(h => !h.dataset.k); if (free.length) {
+        const h = pick(free), cuke = Math.random() < .14, c = pick(cats), ci = cats.indexOf(c);
+        h.dataset.k = cuke ? 'u' : 'c'; h.insertAdjacentHTML('afterbegin', `<span class="pop">${cuke ? CUKE : catFace(COL[ci % COL.length])}${cuke ? '' : `<small>${esc(c.name)}</small>`}</span>`);
+        const left = Math.max(0, end - Date.now()), stay = 550 + left / 30000 * 650;
+        h._t = setTimeout(() => hide(h), stay);
+      }
+      tm = setTimeout(pop, 300 + Math.random() * 380 * (0.5 + (end - Date.now()) / 60000));
+    }
+    function hide(h) { clearTimeout(h._t); const p = $('.pop', h); if (p) p.remove(); delete h.dataset.k; }
+    function tick() {
+      if (!cg.isConnected) { live = false; clearTimeout(tm); return; } const left = Math.max(0, end - Date.now());
+      $('#cTime', s).style.width = (left / 300) + '%'; $('#cLeft', s).textContent = Math.ceil(left / 1000) + ' mp';
+      if (left <= 0) return finish(); requestAnimationFrame(tick);
+    }
+    function finish() {
+      live = false; clearTimeout(tm); holes.forEach(hide); const best = GS().cats || 0, rec = sc > best;
+      if (rec) { GS().cats = sc; save(); if (sc > 0) confetti(); }
+      $('#gov', s).innerHTML = `<b>${rec && sc > 0 ? 'Új rekord!' : sc >= 20 ? 'Cicamester!' : 'Szép volt!'}</b><span>${sc} pont${rec ? '' : ` · rekord: ${best}`}. ${esc(cats.map(c => c.name).join(' és '))} jóllakott${cats.length > 1 ? 'ak' : ''}.</span><button class="btn pri" id="gGo">Még egyszer</button>`;
+      $('#gov', s).classList.remove('off'); $('#gGo', s).onclick = start; $('#gInfo', s).textContent = `Rekord: ${GS().cats || 0}`;
+    }
+    function start() { sc = 0; setSc(); end = Date.now() + 30000; live = true; $('#gov', s).classList.add('off'); pop(); tick(); }
+    $('#cg', s).addEventListener('pointerdown', e => {
+      const h = e.target.closest('.hole'); if (!h || !live || !h.dataset.k) return; e.preventDefault();
+      const k = h.dataset.k; sc = Math.max(0, sc + (k === 'c' ? 1 : -3)); setSc();
+      h.insertAdjacentHTML('beforeend', `<em class="fx ${k === 'u' ? 'bad' : ''}">${k === 'c' ? '+1' : '-3'}</em>`); setTimeout(() => { const f = $('.fx', h); if (f) f.remove(); }, 600);
+      if (k === 'u') try { navigator.vibrate && navigator.vibrate(60); } catch (e2) {}
+      hide(h);
+    });
+    $('#gGo', s).onclick = start;
+  }));
+}
+
+/* --- Game 3: Melyik a több kalória? --- */
+function gameKcal() {
+  const F = D.foods.filter(f => f.kcal > 0 && f.name);
+  sheet(`${head('Melyik a több?', 'play')}<p class="note" style="margin-top:0;text-align:center">Melyiknek több a kalóriája 100 grammban?</p>
+    <div id="kq"></div><p class="note" id="gInfo" style="text-align:center">Legjobb sorozat: ${GS().kcal || 0}</p>`, glassy(s => {
+    let streak = 0, lock = false; const kq = $('#kq', s);
+    function round() {
+      let a, b, n = 0; do { a = pick(F); b = pick(F); n++; } while (n < 200 && (a === b || Math.abs(a.kcal - b.kcal) / Math.max(a.kcal, b.kcal) < .15));
+      $('#kq', s).innerHTML = `<div class="kstreak">Sorozat: <b>${streak}</b></div><div class="kpair">${[a, b].map((f, i) => `<button class="kopt" data-i="${i}"><b>${esc(f.name)}</b><small>100 g</small><span class="kv"></span></button>`).join('<span class="kvs">vagy</span>')}</div>`;
+      const opts = $$('.kopt', s), pair = [a, b];
+      opts.forEach(o => o.onclick = () => {
+        if (lock) return; lock = true;
+        const i = +o.dataset.i, ok = pair[i].kcal >= pair[1 - i].kcal;
+        opts.forEach((p, j) => { $('.kv', p).textContent = `${fmt(pair[j].kcal)} kcal`; p.classList.add(pair[j].kcal >= pair[1 - j].kcal ? 'win' : 'lose'); });
+        o.classList.add(ok ? 'right' : 'wrong');
+        setTimeout(() => {
+          lock = false; if (!kq.isConnected) return;
+          if (ok) { streak++; if (streak % 10 === 0) confetti(); round(); return; }
+          const best = GS().kcal || 0, rec = streak > best; if (rec) { GS().kcal = streak; save(); if (streak > 2) confetti(); }
+          const big = pair[0].kcal >= pair[1].kcal ? pair[0] : pair[1], sm = big === pair[0] ? pair[1] : pair[0];
+          $('#kq', s).innerHTML = `<div class="gov static"><b>${rec && streak > 0 ? 'Új rekord!' : 'Majdnem!'}</b><span>${streak} helyes tipp egymás után${rec ? '' : ` · legjobb: ${best}`}.<br>A(z) ${esc(big.name.toLowerCase())} ${fmt(big.kcal)} kcal, a(z) ${esc(sm.name.toLowerCase())} ${fmt(sm.kcal)} kcal 100 grammban.</span><button class="btn pri" id="gGo">Új kör</button></div>`;
+          $('#gGo', s).onclick = () => { streak = 0; round(); }; $('#gInfo', s).textContent = `Legjobb sorozat: ${GS().kcal || 0}`;
+        }, ok ? 750 : 1300);
+      });
+    }
+    round();
+  }));
+}
+
+/* --- Szerelmes kuponok --- */
+const COUPONS0 = ['Egy hosszú hátmasszázs', 'Ma {p} főz vacsorát', 'Filmes este, te választasz filmet', 'Reggeli ágyba', 'Ma {p} mosogat', 'Egy hosszú ölelés, bármikor beváltható',
+  'Fagyi- vagy sütirandi', 'Házimunka-mentes este', '{p} elmegy helyetted a boltba', 'Lábmasszázs', 'Közös habfürdő', 'Egy kívánság teljesítése (kicsi, de szívből)', 'Te választod a hétvégi programot', 'Egy nap, amikor nem mondhat nemet a kérésedre'];
+const cpoolL = () => { const P = Object.entries(H.cpool || {}).filter(([, x]) => x && x.txt).map(([id, x]) => Object.assign({ id }, x)); return P.length ? P : COUPONS0.map((txt, i) => ({ id: 'd' + i, txt })); };
+const couponsL = () => Object.entries(H.coupons || {}).filter(([, x]) => x && x.txt).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => b.t - a.t);
+const couponOfDay = () => couponsL().find(c => c.d === todayKey());
+const cTxt = t => String(t).replaceAll('{p}', who('p')).replaceAll('{n}', who('n'));
+function openCoupons() {
+  const me = meK(), L = couponsL(), today = couponOfDay(), open = L.filter(c => !c.used), used = L.filter(c => c.used);
+  const list = (arr, act) => arr.length ? `<ul class="clist">${arr.map(c => `<li class="${c.used ? 'used' : ''}"><span class="ct"><b>${esc(cTxt(c.txt))}</b><small>${parseKey(c.d).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}${c.used ? ` · beváltva ${new Date(c.used).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}` : ''}</small></span>${act && !c.used ? `<button class="btn pri" style="min-height:38px;padding:0 14px" data-a="cUse" data-id="${c.id}">Beváltom</button>` : c.used ? ic('check', 'width="18" style="color:var(--mint)"') : ''}</li>`).join('')}</ul>` : '';
+  let body;
+  if (me === 'n') {
+    const pickT = today ? today.txt : pick(cpoolL()).txt;
+    body = `<p class="note" style="margin-top:0">Minden nap egy kaparós kupon ${esc(abl(who('p')))}. Kapard le az ujjaddal!</p>
+      <div class="scratch ${today ? 'done' : ''}" id="scr"><div class="sc-in"><span class="lbl">${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px"')} Mai kuponod</span><b>${esc(cTxt(pickT))}</b><small>Beváltható bármikor, ${esc(who('p'))} állja.</small></div>${today ? '' : '<canvas id="scv"></canvas>'}</div>
+      ${open.length ? `<p class="sec">Beváltható kuponjaid</p>${list(open, true)}` : ''}${used.length ? `<p class="sec">Már beváltva</p>${list(used.slice(0, 10))}` : ''}`;
+    sheet(`${head('Szerelmes kuponok', 'play')}${body}`, glassy(s => { if (!today) setupScratch(s, pickT); }));
+  } else {
+    const P = cpoolL();
+    body = `<p class="note" style="margin-top:0">${esc(who('n'))} minden nap kaparhat egy kupont ebből a listából. Te írhatod a kuponokat.</p>
+      ${open.length ? `<p class="sec">${esc(who('n'))} beváltható kuponjai</p>${list(open)}` : `<p class="note">${esc(who('n'))}nál most nincs beváltatlan kupon.</p>`}${used.length ? `<p class="sec">Beváltva</p>${list(used.slice(0, 10))}` : ''}
+      <p class="sec">A kuponok listája (${P.length})</p><ul class="clist">${P.map(c => `<li><span class="ct">${esc(cTxt(c.txt))}</span><button class="x" data-a="cpDel" data-id="${c.id}" aria-label="Törlés">×</button></li>`).join('')}</ul>
+      <form class="tadd" id="cpAdd"><input id="cpIn" maxlength="80" placeholder="Új kupon, pl. Pizza-este" autocomplete="off"><button class="plus" aria-label="Hozzáadás">${PLUS}</button></form>`;
+    sheet(`${head('Szerelmes kuponok', 'play')}${body}`, glassy(s => {
+      $('#cpAdd', s).onsubmit = e => { e.preventDefault(); const v = $('#cpIn', s).value.trim(); if (!v) return; ensurePool(); hset('cpool/' + uid(), { txt: v }); openCoupons(); };
+    }));
+  }
+}
+function ensurePool() { if (!Object.keys(H.cpool || {}).length) hput({ cpool: Object.fromEntries(COUPONS0.map((txt, i) => ['d' + i, { txt }])) }); }
+function setupScratch(s, txt) {
+  const box = $('#scr', s), cv = $('#scv', s); if (!cv) return; const x = cv.getContext('2d'), dpr = devicePixelRatio || 1, W = box.clientWidth, Hh = box.clientHeight;
+  cv.width = W * dpr; cv.height = Hh * dpr; x.scale(dpr, dpr);
+  const g = x.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, '#d9b98a'); g.addColorStop(.5, '#f3e2c4'); g.addColorStop(1, '#c99a5c'); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = 'rgba(110,31,58,.75)'; x.font = '700 17px "Plus Jakarta Sans",sans-serif'; x.textAlign = 'center'; x.fillText('Kapard le!', W / 2, Hh / 2 - 4);
+  x.font = '600 12px "Plus Jakarta Sans",sans-serif'; x.fillText('♥  ♥  ♥', W / 2, Hh / 2 + 18);
+  x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 38;
+  let down = false, last = null, done = false, n = 0;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const check = () => { const d = x.getImageData(0, 0, cv.width, cv.height).data; let c = 0, t = 0; for (let i = 3; i < d.length; i += 64) { t++; if (d[i] === 0) c++; } return c / t; };
+  cv.addEventListener('pointerdown', e => { down = true; last = pt(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => {
+    if (!down || done) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p;
+    if (++n % 8 === 0 && check() > .5) {
+      done = true; cv.style.transition = 'opacity .5s'; cv.style.opacity = 0; setTimeout(() => cv.remove(), 500);
+      if (!couponOfDay()) { hset('coupons/' + uid(), { txt, d: todayKey(), t: Date.now() }); }
+      confetti(true); toast('Kupon megszerezve! Bármikor beválthatod.');
+      setTimeout(() => { if (box.isConnected) openCoupons(); }, 1400);
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
+}
+
+/* --- Döntés-kerék --- */
+function wheelSets() {
+  return {
+    kaja: ['Mit együnk?', ['Pizza', 'Sushi', 'Gyros', 'Lecsó', 'Rántott csirke', 'Tészta', 'Hamburger', 'Leves', 'Saláta', 'Palacsinta']],
+    program: ['Mit csináljunk?', ['Film este', 'Séta', 'Társasjáték', 'Főzzünk együtt', 'Habfürdő', 'Korai alvás', 'Sorozat maraton', 'Randi egy kávézóban']],
+    ki: ['Ki csinálja?', [who('n'), who('p'), 'Együtt', 'Kő-papír-olló']],
+    sajat: ['Saját', S.wheel && S.wheel.length >= 2 ? S.wheel : ['Igen', 'Nem', 'Talán', 'Holnap']],
+  };
+}
+let wheelK = 'kaja';
+function openWheel() {
+  const W = wheelSets(), [title, items] = W[wheelK];
+  sheet(`${head('Döntés-kerék', 'play')}<div class="chips" style="justify-content:center">${Object.entries(W).map(([k, [n]]) => `<button class="chip ${k === wheelK ? 'on' : ''}" data-a="wSet" data-k="${k}">${esc(n)}</button>`).join('')}</div>
+    <div class="wheel"><canvas id="wc" width="560" height="560"></canvas><i class="wptr"></i><button class="wspin" id="wSpin">Pörgess!</button></div>
+    <p class="wres" id="wRes">${esc(title)}</p>
+    ${wheelK === 'sajat' ? `<label>Saját lehetőségek (soronként egy)<textarea id="wTxt" rows="5" placeholder="Igen\nNem\nTalán">${esc((S.wheel || []).join('\n'))}</textarea></label><button class="btn block" style="margin-top:8px" id="wSave">Mentés</button>` : ''}`, glassy(s => {
+    const cv = $('#wc', s), x = cv.getContext('2d'), n = items.length, R = 280, PAL = ['#9b3553', '#c97b63', '#c99a5c', '#5f8f77', '#6f93c7', '#8c6b9e', '#b0476a', '#41587f'];
+    let ang = 0, spinning = false;
+    function draw() {
+      x.clearRect(0, 0, 560, 560); x.save(); x.translate(R, R); x.rotate(ang);
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI;
+        x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 6, a0, a1); x.closePath(); x.fillStyle = PAL[i % PAL.length]; x.globalAlpha = i % 2 ? .9 : 1; x.fill(); x.globalAlpha = 1;
+        x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 3; x.stroke();
+        x.save(); x.rotate((a0 + a1) / 2); x.fillStyle = '#fff'; x.font = `700 ${n > 8 ? 24 : 28}px "Plus Jakarta Sans",sans-serif`; x.textAlign = 'right'; x.textBaseline = 'middle';
+        let t = String(items[i]); while (x.measureText(t).width > R - 80 && t.length > 3) t = t.slice(0, -2) + '…'; x.fillText(t, R - 28, 0); x.restore();
+      }
+      x.restore(); x.beginPath(); x.arc(R, R, R - 4, 0, 7); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 8; x.stroke();
+    }
+    draw();
+    $('#wSpin', s).onclick = () => {
+      if (spinning) return; spinning = true; const from = ang, to = ang + 2 * Math.PI * (5 + Math.random() * 2) + Math.random() * 2 * Math.PI, t0 = performance.now(), dur = reduced ? 300 : 3800;
+      $('#wRes', s).textContent = '…';
+      (function f(t) {
+        if (!cv.isConnected) return; const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); ang = from + (to - from) * e; draw();
+        if (k < 1) return requestAnimationFrame(f);
+        spinning = false; const a = ((-Math.PI / 2 - ang) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI), i = Math.floor(a / (2 * Math.PI) * n);
+        $('#wRes', s).innerHTML = `<b>${esc(items[i])}</b>`; confetti(); try { navigator.vibrate && navigator.vibrate(40); } catch (e2) {}
+      })(t0);
+    };
+    const sv = $('#wSave', s); if (sv) sv.onclick = () => { const L = $('#wTxt', s).value.split('\n').map(v => v.trim()).filter(Boolean).slice(0, 16); if (L.length < 2) { toast('Legalább két lehetőség kell.'); return; } S.wheel = L; save(); openWheel(); toast('Mentve.'); };
+  }));
+}
+
+/* --- Mennyire ismersz? kvíz --- */
+const QSUG = ['Mi a kedvenc kajám?', 'Hol volt az első randink?', 'Mi a kedvenc színem?', 'Melyik cica a lustább?', 'Hova utaznék legszívesebben?', 'Mi a kedvenc filmem?', 'Mit iszom reggel először?', 'Mitől leszek azonnal jókedvű?', 'Mi volt az első közös nyaralásunk?', 'Melyik a kedvenc évszakom?'];
+function qOrder(id, n) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const o = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; }
+function openQuiz() {
+  const me = meK(), ot = otherK(me), L = quizL(), mine = L.filter(q => q.by === me), forMe = L.filter(q => q.by !== me && !q.ans), done = L.filter(q => q.ans).slice(-12).reverse();
+  const sc = k => { const A = L.filter(q => q.ans && q.by !== k); return [A.filter(q => q.ans.ok).length, A.length]; };
+  sheet(`${head('Mennyire ismersz?', 'play')}
+    <div class="stats3" style="grid-template-columns:1fr 1fr">${['n', 'p'].map(k => { const [o, t] = sc(k); return `<div class="stat"><b>${o}/${t}</b><span>${esc(who(k))} talált</span></div>`; }).join('')}</div>
+    ${forMe.length ? `<p class="sec">${esc(who(ot))} kérdezi</p>${forMe.map(q => `<div class="qcard"><b>${esc(q.q)}</b><div class="qopts">${qOrder(q.id, q.a.length).map(i => `<button class="btn" data-a="qAns" data-id="${q.id}" data-i="${i}">${esc(q.a[i])}</button>`).join('')}</div></div>`).join('')}` : `<p class="note" style="margin-top:12px">Most nincs megválaszolatlan kérdésed. Írj te egyet ${esc(dat(who(ot)))}!</p>`}
+    <p class="sec">Új kérdés ${esc(dat(who(ot)))}</p>
+    <div class="chips" style="margin-bottom:10px">${QSUG.filter(t => !mine.some(q => q.q === t)).slice(0, 5).map(t => `<button class="chip" data-a="qSug" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <form id="qForm" class="qform"><input id="qQ" maxlength="100" placeholder="Kérdés" required><input id="qA0" maxlength="40" placeholder="A helyes válasz" required><div class="grid2"><input id="qA1" maxlength="40" placeholder="Rossz válasz 1" required><input id="qA2" maxlength="40" placeholder="Rossz válasz 2" required></div>
+      <button class="btn pri block">Kérdés küldése</button></form>
+    ${mine.filter(q => !q.ans).length ? `<p class="note">${mine.filter(q => !q.ans).length} kérdésed vár ${esc(who(ot))} válaszára.</p>` : ''}
+    ${done.length ? `<p class="sec">Eddigi válaszok</p><ul class="clist">${done.map(q => `<li><span class="ct"><b>${esc(q.q)}</b><small>${esc(who(q.by))} kérdezte · helyes: ${esc(q.a[0])}${q.ans.ok ? '' : ` · tipp: ${esc(q.a[q.ans.i] || '')}`}</small></span>${q.ans.ok ? ic('check', 'width="20" style="color:var(--mint)"') : '<span style="color:var(--rose);font-weight:800">×</span>'}</li>`).join('')}</ul>` : ''}`, glassy(s => {
+    $('#qForm', s).onsubmit = e => {
+      e.preventDefault(); const v = ['qQ', 'qA0', 'qA1', 'qA2'].map(id => $('#' + id, s).value.trim());
+      if (v.some(x => !x)) return; if (new Set(v.slice(1).map(norm)).size < 3) { toast('A három válasz legyen különböző.'); return; }
+      hset('quiz/' + uid(), { by: me, q: v[0], a: v.slice(1), t: Date.now() }); toast(`Elküldve! ${who(ot)} legközelebb látja.`); openQuiz();
+    };
+  }));
+}
+
+/* --- Üzenet a másiknak --- */
+const NSUG = ['Szeretlek ♥', 'Gondolok rád', 'Hiányzol', 'Büszke vagyok rád', 'Hazafelé jövök', 'Mit eszünk ma?', 'Ölelés jár!', 'Jó éjt, szép álmokat'];
+function openNotes() {
+  const me = meK(), ot = otherK(me), L = notesL().slice(-30);
+  const unread = L.filter(x => x.to === me && !x.read); if (unread.length) hput(Object.fromEntries(unread.map(x => [`notes/${x.id}/read`, Date.now()])));
+  sheet(`${head(`Üzenet ${esc(dat(who(ot)))}`, 'play')}
+    <div class="chat" id="chat">${L.length ? L.map(x => `<div class="msg ${x.from === me ? 'me' : ''}"><span>${esc(x.txt)}</span><small>${new Date(x.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.from === me && x.read ? ' · látta' : ''}</small></div>`).join('') : `<p class="note" style="text-align:center">Még nincs üzenet. Írj valami kedveset!</p>`}</div>
+    <div class="chips" style="margin:10px 0">${NSUG.map(t => `<button class="chip" data-a="nSug" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <form class="tadd" id="nForm" style="margin-top:0"><input id="nIn" maxlength="300" placeholder="Írj ${esc(dat(who(ot)))}…" autocomplete="off" enterkeyhint="send"><button class="plus" aria-label="Küldés">${ic('right')}</button></form>
+    <p class="note">Az üzenet ${esc(who(ot))} appjában jelenik meg, a Ma oldal tetején. ${homeOn() ? '' : '<b>Ehhez össze kell kapcsolni a két telefont.</b>'}</p>`, glassy(s => {
+    const c = $('#chat', s); c.scrollTop = c.scrollHeight;
+    $('#nForm', s).onsubmit = e => { e.preventDefault(); const v = $('#nIn', s).value.trim(); if (v) sendNote(v); };
+  }));
+}
+function sendNote(txt) { const me = meK(); hset('notes/' + uid(), { from: me, to: otherK(me), txt: txt.slice(0, 300), t: Date.now() }); openNotes(); toast(`Elküldve ${dat(who(otherK(me)))}!`); }
+function notesCard() {
+  const m = unreadNotes().slice(-1)[0]; if (!m) return '<div id="notesCard"></div>';
+  return `<div class="card inbox" id="notesCard"><span class="lbl">${ic('heart', 'width="14" fill="currentColor" style="vertical-align:-2px"')} Üzenet ${esc(abl(who(m.from)))} · ${new Date(m.t).toLocaleString('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+    <q>${esc(m.txt)}</q><div class="row" style="gap:8px;margin-top:6px"><button class="btn" data-a="noteRead" data-id="${m.id}" style="background:rgba(255,255,255,.14);color:#fff;min-height:40px">Elolvastam ${ic('heart', 'width="16"')}</button><button class="btn" data-a="pl" data-g="note" style="background:#fff;color:var(--wine);min-height:40px">Válaszolok</button></div></div>`;
+}
+
+const PA = {
+  play: () => openPlay(),
+  pl: el => ({ jump: gameJump, cats: gameCats, kcal: gameKcal, coupon: openCoupons, wheel: openWheel, quiz: openQuiz, note: openNotes })[el.dataset.g](),
+  cUse: el => { const c = (H.coupons || {})[el.dataset.id]; if (!c) return; hset(`coupons/${el.dataset.id}/used`, Date.now()); if (meK() === 'n') hset('notes/' + uid(), { from: 'n', to: 'p', txt: `Beváltom a kupont: ${cTxt(c.txt)} ♥`, t: Date.now() }); confetti(true); toast(`Beváltva! ${who('p')} üzenetet kapott róla.`); openCoupons(); },
+  cpDel: el => { ensurePool(); hset('cpool/' + el.dataset.id, null); openCoupons(); },
+  wSet: el => { wheelK = el.dataset.k; openWheel(); },
+  qSug: el => { const i = $('#qQ'); if (i) { i.value = el.dataset.t; $('#qA0').focus(); } },
+  qAns: el => {
+    const q = (H.quiz || {})[el.dataset.id]; if (!q || q.ans) return; const i = +el.dataset.i, ok = i === 0;
+    hset(`quiz/${el.dataset.id}/ans`, { i, ok, t: Date.now() });
+    if (ok) { confetti(true); toast(pick(['Telitalálat! Ismered, mint a tenyered.', 'Pontosan! Ez szerelem.', 'Talált! Jár egy puszi.'])); } else toast(`Nem talált… a helyes: ${q.a[0]}. Majd legközelebb!`);
+    openQuiz();
+  },
+  nSug: el => { const i = $('#nIn'); if (i) { i.value = el.dataset.t; i.focus(); } },
+  noteRead: el => { hset(`notes/${el.dataset.id}/read`, Date.now()); const c = $('#notesCard'); if (c) c.outerHTML = notesCard(); updateGrab(); },
+  goPlay: () => { closeSheet(); openPlay(); },
+};
+
 let pokes = [];
 const A = {
   close: closeSheet,
@@ -1591,7 +1920,16 @@ const A = {
   delPhoto: el => sheet(`${head('Törlöd a fotót?')}<p>A fotó végleg törlődik erről a telefonról.</p><button class="btn block" data-a="close">Mégse</button><button class="btn pri block" style="margin-top:8px" data-a="delPhotoYes" data-id="${esc(el.dataset.id)}">Igen, törlöm</button>`),
   delPhotoYes: async el => { const id = el.dataset.id; try { await PDB.del(id); } catch (e) {} photos = photos.filter(p => p.id !== id); closeSheet(); renderProgress(); toast('Fotó törölve.'); },
 };
-Object.assign(A, HA, JA);
+Object.assign(A, HA, JA, PA);
+$('#pgrab').addEventListener('click', () => openPlay());
+{ let y0 = null; const tb = $('.tabbar'), g = $('#pgrab');
+  [tb, g].forEach(el => {
+    el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchmove', e => { if (y0 != null && e.touches[0].clientY - y0 < -30) { y0 = null; if (!$('#sheetWrap').classList.contains('on')) openPlay(); } }, { passive: true });
+    el.addEventListener('touchend', () => { y0 = null; }, { passive: true });
+  }); }
+updateGrab();
+
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = A[el.dataset.a]; if (!f) return;
@@ -1615,6 +1953,7 @@ loadPhotos();
 initPush();
 connectH(); flushH(); pushSum(true);
 if (!S.profile.onboarded) onboarding();
+else if (!(S.eggs || {}).playHint) setTimeout(() => { if ($('#sheetWrap').classList.contains('on')) return; S.eggs = S.eggs || {}; S.eggs.playHint = 1; save(); toast('Újdonság: húzd fel a kis üveg fület a menü fölött, ott a Játszótér!', 'Mutasd', () => openPlay()); }, 2500);
 if (S.active) toast('Folyamatban van egy edzés.', 'Folytatás', () => openSession());
 // refresh the "today" view when the date changes while the app stays open
 let lastDay = todayKey();

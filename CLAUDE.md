@@ -38,6 +38,11 @@ Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
   data.js; needs no link), `napom` (Niki's today numbers from `/h/<code>/sum/n`, pushed by `pushSum()` only when Niki opts in, `S.wsum`),
   `otthon` (shared data). Otthon > "Widgetek a főképernyőre" card copies it with `__CODE__`/`__DB__`/`__MODE__` filled in.
   Real WidgetKit widgets are impossible for a PWA.
+- Játszótér (playground): glass handle `#pgrab` above the tab bar (tap, or swipe up on the tab bar) opens `openPlay()`; badge = unread notes + open quiz questions.
+  Games (local records in `S.games`): Nyuszi-ugróka (canvas runner), Cica-reflex (30 s whack-a-cat, cucumber -3), Melyik a több? (kcal per 100 g from `D.foods`).
+  Shared extras in H: `coupons/{id}: {txt, d, t, used}` (Niki scratches one per day from `cpool`, Laci edits the pool; defaults COUPONS0, written on first edit),
+  `quiz/{id}: {by, q, a:[correct, wrong1, wrong2], t, ans:{i, ok, t}}`, `notes/{id}: {from, to, txt, t, read}` (unread note card on Today). Döntés-kerék presets + own list `S.wheel`.
+  `#sheet` is reused between sheets, so game loops check their own element's `isConnected`, never `s.isConnected`. Glass sheets: `sheet(html, glassy(fn))`.
 - Copy style: no long dashes (– or —) in UI text; use commas/colons, hyphen for ranges.
 - Online food data: Open Food Facts (Hungary-filtered classic search + search.openfoodfacts.org, product API by barcode).
 - Barcode camera: html5-qrcode 2.3.8 loaded on demand from jsdelivr.

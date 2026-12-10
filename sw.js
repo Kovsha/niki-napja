@@ -3,7 +3,7 @@
 // OneSignal push support lives in this same worker (one service worker per scope).
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) { /* offline or blocked: app still works */ }
 
-const VERSION = 'niki-v15';
+const VERSION = 'niki-v16';
 const SHELL = ['./', './index.html', './app.css', './app.js', './data.js', './config.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
