@@ -222,7 +222,8 @@ const msg = {
     'Nem kell sietned. Jó irányba mész.','A hangulatod is számít – ma vigyázz rá.','Ha mosolyogsz, a nap is világosabb. Kipróbáltam.','Nem a mérleg mondja meg, mennyit érsz. Megsúgom: rengeteget.','Ma egy kicsit többet nevess, mint tegnap.',
     'A legszebb formád az, amikor jól érzed magad a bőrödben.','Te vagy a bizonyíték, hogy a kitartás szexi.','Egy jó vacsora, egy jó film, egy jó ölelés. Ma este ez a terv.','A cél nem a tökéletes nap, hanem a jó szokás.','Vannak napok, amikor elég túlélni. Az is győzelem.',
     'A tegnapi éned büszke lenne rád ma.','Minden nap egy kicsit jobb – ez a mi titkunk.','Ma légy a saját szurkolód. Én a hangosabb leszek.','A friss gyümölcs a természet csokija. Majdnem.','Hidd el: amit ma teszel magadért, holnap megköszönöd.',
-    'Ha elfáradtál, a kanapé és én is várunk.','Nem kell mindent egyszerre. Egy lépés is lépés.','A mai mottó: víz, mozgás, mosoly. Ebben a sorrendben vagy bármilyenben.','A nap legjobb része: amikor hazaérsz.','Te vagy az a fajta ember, akiért megéri jónak lenni.'],
+    'Ha elfáradtál, a kanapé és én is várunk.','Nem kell mindent egyszerre. Egy lépés is lépés.','A mai mottó: víz, mozgás, mosoly. Ebben a sorrendben vagy bármilyenben.','A nap legjobb része: amikor hazaérsz.','Te vagy az a fajta ember, akiért megéri jónak lenni.',
+    'Leendő feleségem – ez a legszebb cím, amit valaha kiosztottam.','Minden nap egy nappal közelebb vagyunk a közös „igen”-hez.','A gyűrűd ma is csillog – de te még jobban.','Amikor igent mondtál, a világ legszerencsésebb embere lettem. Azóta is az vagyok.','Menyasszony-üzemmód: bekapcsolva. Ragyogás: maximum.'],
   moods:[['szuper','Szuper'],['jol','Jól'],['meg','Megvagyok'],['faradt','Fáradt'],['nehez','Nehéz nap']],
   moodReply:{
     szuper:['Ez az! Ez a ragyogás kell a világnak.','Imádom, amikor így érzed magad. Használd ki a lendületet!'],
@@ -258,6 +259,7 @@ const msg = {
     anniv:'Boldog évfordulót! {y} éve vagy a legjobb dolog, ami velem történt. Szeretlek – {p}',
     annivDays:'Ma van a {d}. közös napunk! Minden egyes nap megérte.',
     annivNoY:'Boldog évfordulót, {n}! Te vagy a legjobb dolog, ami valaha történt velem. Szeretlek – {p}',
+    engage:'Ma {y} éve mondtad azt, hogy igen. Azóta minden nap egy kicsit szebb. Szeretlek, leendő feleségem – {p}',
     pbday:'Ma van {p} születésnapja! Egy nagy ölelés és egy szelet torta ma kötelező – a kalóriákat ma nem számoljuk.',
     bday:'Boldog születésnapot, {n}! Ma minden kalória ajándék, és te vagy a legnagyobb ajándék. Puszi – {p}',
   },
