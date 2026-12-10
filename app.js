@@ -45,6 +45,7 @@ const ICON = {
   litter: '<path d="M3 13h18l-2 7H5z"/><path d="M7 13c0-2 1-3 2.5-3M12 13c0-2.5 1.5-4 3.5-4"/><path d="M16 4l-3 6"/>',
   compare: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 3v18"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>';
 const ic = (n, a = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${a}>${ICON[n]}</svg>`;
 const MEALS = [['reggeli', 'Reggeli', 'sun', '#c99a5c'], ['ebed', 'Ebéd', 'bowl', '#5f8f77'], ['vacsora', 'Vacsora', 'moon', '#6f93c7'], ['nasi', 'Nasi', 'apple', '#9b3553']];
 const mealName = id => (MEALS.find(m => m[0] === id) || MEALS[0])[1];
@@ -231,12 +232,12 @@ function renderToday() {
     ${inboxCard()}${dailyCard(d)}${pushPrompt()}${homeCard()}
     <div class="card reco">${mascot(rec.a === 'water' ? 'thirsty' : 'wink')}<div style="flex:1"><p id="recoT">${rec.text}</p>${rec.btn ? `<button class="link" data-a="reco" data-t="${rec.a}" data-v="${esc(rec.v ?? '')}" style="margin-top:6px;font-size:14px">${rec.btn} →</button>` : ''}</div></div>
     ${MEALS.map(([id, n, icon, col]) => { const es = d.entries.filter(e => e.meal === id), ms = sum(es); return `
-    <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:${col}22;color:${col}">${ic(icon)}</span><h2>${n}</h2><span class="k">${fmt(ms.kcal)} kcal</span><button class="plus" data-a="food" data-m="${id}" aria-label="${n}: étel hozzáadása">${PLUS}</button></div>
       ${es.length ? `<ul class="items">${es.map(e => `<li>${thumb(e)}<button class="nm" data-a="editE" data-id="${e.id}">${esc(e.name)}<small>${e.food && e.food.recipe ? fmt1(e.g / 100) + ' adag' : fmt(e.g) + ' g'}${e.brand ? ' · ' + esc(e.brand) : ''} · F ${r0(e.p)} · Sz ${r0(e.c)} · Zs ${r0(e.f)}</small></button><span class="kc">${fmt(e.kcal)}</span></li>`).join('')}</ul>` : `<p class="empty">${id === 'nasi' ? 'Egy kis nasi belefér? A boldogság is számít.' : 'Még üres – koppints a + gombra.'}</p>`}</div>`; }).join('')}
     <div class="card"><div class="ch"><span class="mi" style="background:#6f93c722;color:#6f93c7">${ic('drop')}</span><h2>Víz</h2><span class="k">${fmt1(d.water / 1000)} / ${fmt1(S.profile.water / 1000)} l</span></div>
       <div class="glasses">${Array.from({ length: Math.max(8, Math.ceil(S.profile.water / 250)) }, (_, i) => `<button class="glass ${i < Math.round(d.water / 250) ? 'on' : ''}" data-a="glass" data-i="${i}" aria-label="${(i + 1) * 2.5} dl"><i></i></button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">Koppints egy pohárra – 2,5 dl-enként számol.</p></div>
-    <div class="card"><div class="ch"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span><h2>Mozgás</h2><span class="k">${fmt(t.burned)} kcal</span><button class="plus" data-a="activity" aria-label="Mozgás hozzáadása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#c97b6322;color:#c97b63">${ic('flame')}</span><h2>Mozgás</h2><span class="k">${fmt(t.burned)} kcal</span><button class="plus" data-a="activity" aria-label="Mozgás hozzáadása">${PLUS}</button></div>
       ${d.burn.length ? `<ul class="items">${d.burn.map(b => `<li><span class="thumb" style="color:var(--coral)">${ic(b.session ? 'dumbbell' : 'flame', 'width="20"')}</span><span class="nm" style="padding-top:8px">${esc(b.name)}<small>${fmt(b.min)} perc</small></span><span class="kc">${fmt(b.kcal)}</span><button class="x" data-a="delBurn" data-id="${b.id}" aria-label="Törlés">×</button></li>`).join('')}</ul>` : `<p class="empty">Séta, edzés, tánc a konyhában – minden számít.</p>`}
       ${S.profile.addBurn ? '' : '<p class="note">Az égetett kalória most nem növeli a napi keretet (Én → beállítások).</p>'}</div>
     <div><p class="sec" style="padding-left:4px">Ötletek mára</p><div class="scroller">${D.recipes.map((r, i) => `<button class="rcard" data-a="recipe" data-i="${i}" style="background:linear-gradient(150deg,${['#5a1830', '#8a4a37', '#36604c', '#8a683d', '#41587f'][i % 5]},${['#8a2c4b', '#b06a52', '#55826b', '#b08a58', '#5f7aa6'][i % 5]})"><small>${esc(r.tag)} · ${esc(r.time)}</small><h3>${esc(r.name)}</h3><small>${fmt(r.kcal)} kcal · ${r.p} g fehérje</small></button>`).join('')}</div></div>
@@ -579,7 +580,7 @@ function openPortion(food, opt = {}) {
       <div class="chips" style="margin-top:6px">${food.ns ? `<span class="ns ns-${food.ns}" title="Nutri-Score">${food.ns.toUpperCase()}</span>` : ''}${food.nova ? `<span class="chip" style="min-height:24px;font-size:12px">NOVA ${food.nova}</span>` : ''}</div></div>
       <button class="x" data-a="fav" aria-label="Kedvenc" style="color:var(--rose)">${ic('heart', isFav ? 'fill="currentColor"' : '')}</button></div>
     <div style="margin-top:16px">${food.u && !food.recipe ? `<div class="seg" style="margin-bottom:10px"><button data-a="pmode" data-m="u" class="${px.mode === 'u' ? 'on' : ''}">${esc(food.uName || '1 adag')} (${fmt(food.u)} g)</button><button data-a="pmode" data-m="g" class="${px.mode === 'g' ? 'on' : ''}">gramm</button></div>` : ''}
-      <div class="stepper"><button data-a="pstep" data-d="-1" aria-label="Kevesebb">−</button><input id="pg" type="number" inputmode="decimal" min="0" step="any"><button data-a="pstep" data-d="1" aria-label="Több">+</button></div>
+      <div class="stepper"><button data-a="pstep" data-d="-1" aria-label="Kevesebb">${MINUS}</button><input id="pg" type="number" inputmode="decimal" min="0" step="any"><button data-a="pstep" data-d="1" aria-label="Több">${PLUS}</button></div>
       <div class="chips" id="pchips" style="margin-top:10px"></div></div>
     <div class="pv"><div class="donut"><svg viewBox="0 0 110 110" id="pdon"></svg><div><span id="pk">0</span><small>kcal</small></div></div><div class="mlist" id="pm"></div></div>
     <div class="seg" style="margin-bottom:12px">${MEALS.map(([id, n]) => `<button data-a="pmeal" data-m="${id}" class="${px.meal === id ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -635,7 +636,7 @@ function openRecipe(i) {
 function openActivity() {
   let a = D.cardio[0], min = 30;
   sheet(`${head('Mozgás rögzítése')}<div class="chips" id="acts">${D.cardio.map((c, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>
-    <label style="margin-top:14px">Időtartam (perc)<div class="stepper"><button type="button" id="am">−</button><input id="amin" type="number" inputmode="numeric" value="30" min="1"><button type="button" id="ap">+</button></div></label>
+    <label style="margin-top:14px">Időtartam (perc)<div class="stepper"><button type="button" id="am" aria-label="Kevesebb">${MINUS}</button><input id="amin" type="number" inputmode="numeric" value="30" min="1"><button type="button" id="ap" aria-label="Több">${PLUS}</button></div></label>
     <div class="card" style="margin-top:14px;text-align:center"><span class="note">Becsült égetés</span><div class="disp" style="font-size:40px" id="akcal">0</div><span class="note">kcal · ${fmt1(S.profile.w)} kg testsúllyal számolva</span></div>
     <button class="btn pri block" style="margin-top:14px" id="asave">Hozzáadás</button>
     <button class="btn block" style="margin-top:8px" data-a="goTrain">${ic('dumbbell', 'width="18"')} Inkább edzést indítok</button>`, () => {
@@ -651,7 +652,7 @@ function openActivity() {
 function openWeigh() {
   const last = S.weights.length ? S.weights[S.weights.length - 1].kg : S.profile.w;
   sheet(`${head('Mérlegelés')}<p class="note" style="margin-top:0">Csak egy szám – nem mondja meg, mennyire vagy csodás. Azt én mondom meg: nagyon.</p>
-    <div class="stepper"><button data-a="wstep" data-d="-0.1">−</button><input id="wkg" type="number" inputmode="decimal" step="0.1" value="${r1(last)}"><button data-a="wstep" data-d="0.1">+</button></div>
+    <div class="stepper"><button data-a="wstep" data-d="-0.1" aria-label="Kevesebb">${MINUS}</button><input id="wkg" type="number" inputmode="decimal" step="0.1" value="${r1(last)}"><button data-a="wstep" data-d="0.1" aria-label="Több">${PLUS}</button></div>
     <label style="margin-top:12px">Dátum<input id="wdate" type="date" value="${todayKey()}" max="${todayKey()}"></label>
     <button class="btn pri block" style="margin-top:14px" data-a="wsave">Mentés</button>`);
 }
@@ -739,7 +740,7 @@ $('#session').addEventListener('input', e => {
 });
 function pickExercise() {
   let g = 'Mind';
-  const draw = () => { $('#pxl').innerHTML = D.exercises.filter(e => g === 'Mind' || e.group === g).map(e => `<li><button data-a="addToSess" data-id="${e.id}">${exIco(e)}<span class="t">${esc(e.name)}<small>${esc(e.group)} · ${esc(e.equip)}</small></span><span class="r" style="color:var(--rose)">+</span></button></li>`).join(''); };
+  const draw = () => { $('#pxl').innerHTML = D.exercises.filter(e => g === 'Mind' || e.group === g).map(e => `<li><button data-a="addToSess" data-id="${e.id}">${exIco(e)}<span class="t">${esc(e.name)}<small>${esc(e.group)} · ${esc(e.equip)}</small></span><span class="r" style="color:var(--rose);display:flex">${PLUS}</span></button></li>`).join(''); };
   sheet(`${head('Gyakorlat hozzáadása')}<div class="scroller" style="padding-top:0" id="pxg">${['Mind'].concat(D.groups).map(x => `<button class="chip ${x === 'Mind' ? 'on' : ''}" data-g="${esc(x)}" style="flex:none">${esc(x)}</button>`).join('')}</div><ul class="rows" id="pxl"></ul>`, () => {
     $('#pxg').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $$('#pxg .chip').forEach(x => x.classList.toggle('on', x === b)); draw(); }; draw();
   });
@@ -808,7 +809,7 @@ function renderProgress() {
   const weeks = Array.from({ length: 8 }, (_, i) => { const ws = addDays(weekStart(), -7 * (7 - i)), we = addDays(ws, 7); return { ws, n: S.sessions.filter(s => { const k = keyOf(new Date(s.start)); return k >= ws && k < we; }).length }; });
   const wmx = Math.max(3, ...weeks.map(w => w.n)), B = badges();
   $('#view').innerHTML = `<div class="ptitle"><h1>Haladás</h1>${mascot('happy', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
-    <div class="card"><div class="ch"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span><h2>Testsúly</h2><button class="plus" data-a="weighIn" aria-label="Súly rögzítése"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="card"><div class="ch"><span class="mi" style="background:#5f8f7722;color:#5f8f77">${ic('scale')}</span><h2>Testsúly</h2><button class="plus" data-a="weighIn" aria-label="Súly rögzítése">${PLUS}</button></div>
       <div class="row" style="margin-top:10px;align-items:baseline"><span class="disp" style="font-size:44px">${fmt1(curW)}</span><span class="note">kg</span><span style="margin-left:auto;font-weight:800;color:${curW <= startW ? 'var(--mint)' : 'var(--coral)'}">${W.length > 1 ? (curW - startW > 0 ? '+' : '') + fmt1(curW - startW) + ' kg' : ''}</span></div>
       ${tw ? `<div class="mbar" style="background:var(--card2);height:10px"><i style="width:${done * 100}%;background:linear-gradient(90deg,var(--mint),#84ae97)"></i></div><p class="note" style="margin:6px 0 0">${Math.abs(curW - tw) < .15 ? 'Célba értél! Ünneplés kötelező.' : `Cél: ${fmt1(tw)} kg · még ${fmt1(Math.abs(curW - tw))} kg`}</p>` : ''}
       <div class="fig" style="margin-top:12px"><svg id="wch"></svg></div></div>
