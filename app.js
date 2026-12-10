@@ -1252,6 +1252,7 @@ function renderHome() {
   $('#view').innerHTML = `<div class="ptitle"><h1>Otthon</h1>${mascot(homeTab === 'cicak' ? 'happy' : 'wink', 'style="width:56px;height:56px"')}${meBtn()}</div><div class="pad">
     <div class="seg">${[['cicak', 'Cicák'], ['teendo', 'Teendők'], ['beo', 'Beosztás']].map(([k, n]) => `<button data-a="htab" data-k="${k}" class="${homeTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${syncLine()}${upcoming().map(u => `<p class="soon">${ic('gift', 'width="16"')}<span>Még <b>${u.n} nap</b> ${esc(u.txt)}${u.id === 'anniv' || u.id === 'engage' || u.id === (meK() === 'p' ? 'bday' : 'pbday') ? '. Megvan már az ajándék?' : ''}</span></p>`).join('')}${body}
+    ${DB_URL ? `<button class="card wcard" data-a="widgetHelp"><span class="mi">${ic('star')}</span><span class="t"><b>Widget a főképernyőre</b><small>Napszámláló, cicák, beosztás, teendők az iPhone kezdőképernyőjén</small></span>${ic('right', 'width="18"')}</button>` : ''}
     <div class="card"><div class="ch"><span class="mi">${ic('pen')}</span><h2>Beállítások</h2></div>
       <div class="grid2" style="margin-top:12px"><label>Niki neve<input data-hname="n" value="${esc(who('n'))}" maxlength="20"></label><label>Vőlegény neve<input data-hname="p" value="${esc(who('p'))}" maxlength="20"></label></div>
       <p class="sec">Különleges napok</p>
@@ -1261,7 +1262,7 @@ function renderHome() {
       ${cats.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-cat="${c.id}" value="${esc(c.name)}" maxlength="20" aria-label="Cica neve" style="flex:1"><button class="x" data-a="delCat" data-id="${c.id}" aria-label="${esc(c.name)} törlése">×</button></div>`).join('')}
       <button class="btn" data-a="addCat">+ Új cica</button>
       ${DB_URL ? `<p class="sec">Közös használat</p>${homeOn()
-        ? `<p class="note" style="margin-top:0">Ez a telefon össze van kapcsolva. A másik telefont ugyanezzel a kóddal lehet csatlakoztatni.</p><div class="row"><button class="btn pri" data-a="shareHome">${ic('share')} Kód megosztása</button><button class="btn ghost" data-a="leaveHome">Leválasztás</button></div><button class="btn block" style="margin-top:10px" data-a="widgetHelp">${ic('star')} Widget a főképernyőre</button>`
+        ? `<p class="note" style="margin-top:0">Ez a telefon össze van kapcsolva. A másik telefont ugyanezzel a kóddal lehet csatlakoztatni.</p><div class="row"><button class="btn pri" data-a="shareHome">${ic('share')} Kód megosztása</button><button class="btn ghost" data-a="leaveHome">Leválasztás</button></div>`
         : `<p class="note" style="margin-top:0">Kapcsold össze a két telefont, és mindketten ugyanazt a cicanaplót és beosztást látjátok.</p><div class="row"><button class="btn pri" data-a="newHome">Összekapcsolás</button><button class="btn" data-a="joinHome">Van már kódom</button></div>`}` : ''}
     </div>
   </div>`;
@@ -1426,6 +1427,11 @@ const HA = {
   choreDelLog: el => { hset('choreLog/' + el.dataset.id, null); openChore(el.dataset.c); },
   choreDel: el => { const id = el.dataset.id, c = (H.chores || {})[id]; if (!c) return; ensureChores(); hset('chores/' + id, null); closeSheet(); toast(`${c.name} törölve.`, 'Visszavonás', () => hset('chores/' + id, c)); },
   widgetHelp: () => {
+    if (!homeOn()) {
+      sheet(`${head('Widget a főképernyőre')}<p style="margin-top:0">A widget a közös naplóból olvas, ezért előbb kapcsoljátok össze a két telefont (vagy legalább ezt az egyet). Utána ugyanitt megkapod a widget kódját.</p>
+        <button class="btn pri block" data-a="newHome">Összekapcsolás</button><button class="btn block" style="margin-top:6px" data-a="joinHome">Van már kódom</button>`);
+      return;
+    }
     let code = null;
     fetch('widget.js', { cache: 'no-cache' }).then(r => r.text()).then(t => { code = t.replace('__CODE__', S.home.code).replace('__DB__', DB_URL); const b = $('#wCopy'); if (b) b.disabled = false; }).catch(() => {});
     sheet(`${head('Widget a főképernyőre')}<p style="margin-top:0">Az iPhone főképernyőjére tehető widget a közös naplóból mutatja: hány napja vagytok együtt, mennyi van még az évfordulóig, ${esc(who('n'))} mai beosztását, a cicák etetését, az almot és a teendőket.</p>

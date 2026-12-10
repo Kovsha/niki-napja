@@ -415,3 +415,6 @@ button svg,.mi svg,.plus svg,.fab svg{display:block;flex:none}
 .stat svg{display:block;margin-bottom:4px}
 .jbg~*{position:relative;z-index:1}
 .wsteps{margin:4px 0 16px;padding-left:22px;display:grid;gap:8px;font-size:14.5px;line-height:1.45}
+.wcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.wcard .t{flex:1}.wcard .t b{display:block;font-size:15.5px}.wcard .t small{display:block;color:var(--mut);font-weight:600;font-size:12.5px;line-height:1.35;margin-top:2px}
+.wcard>svg{color:var(--rose);flex:none}
