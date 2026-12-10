@@ -96,10 +96,13 @@ function mascot(mood = 'happy', extra = '') {
     wink: `<path d="M43 63q7 8 14 0z" fill="${ink}"/>`,
     thirsty: `<ellipse cx="50" cy="66" rx="3.5" ry="3" fill="${ink}"/><path d="M76 44q4 6 0 9q-4-3 0-9z" fill="#6f93c7"/>`,
   }[mood];
-  return `<svg class="mascot" viewBox="0 0 100 100" role="img" aria-label="Barack, a kabala" ${extra}><defs><radialGradient id="${g}" cx="36%" cy="32%" r="78%"><stop offset="0" stop-color="#ffe3c8"/><stop offset=".55" stop-color="#ffad91"/><stop offset="1" stop-color="#ff7d88"/></radialGradient></defs>
-  <path d="M53 22q13-14 27-6q-11 13-27 6z" fill="#2eaa78"/><path d="M50 24q-1-8 3-13" stroke="#7a4a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <circle cx="50" cy="57" r="36" fill="url(#${g})"/><path d="M50 22q-7 17 0 34" stroke="#ff8f86" stroke-width="2" fill="none" opacity=".45"/>
-  <ellipse cx="31" cy="63" rx="5.5" ry="3.6" fill="#ff5f8a" opacity=".4"/><ellipse cx="69" cy="63" rx="5.5" ry="3.6" fill="#ff5f8a" opacity=".4"/>${eyes}${mouth}</svg>`;
+  // Nyuszi: soft cream bunny with long ears
+  return `<svg class="mascot" viewBox="0 0 100 100" role="img" aria-label="Nyuszi, a kabala" ${extra}><defs><radialGradient id="${g}" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fffaf6"/><stop offset=".6" stop-color="#f6e4de"/><stop offset="1" stop-color="#e6c3bd"/></radialGradient></defs>
+  <g transform="rotate(-13 37 30)"><ellipse cx="37" cy="22" rx="9" ry="21" fill="url(#${g})"/><ellipse cx="37" cy="23" rx="4.4" ry="15" fill="#f4a9b8" opacity=".75"/></g>
+  <g transform="rotate(13 63 30)"><ellipse cx="63" cy="22" rx="9" ry="21" fill="url(#${g})"/><ellipse cx="63" cy="23" rx="4.4" ry="15" fill="#f4a9b8" opacity=".75"/></g>
+  <ellipse cx="50" cy="61" rx="33" ry="30" fill="url(#${g})"/>
+  <ellipse cx="31" cy="64" rx="5.5" ry="3.6" fill="#ff5f8a" opacity=".35"/><ellipse cx="69" cy="64" rx="5.5" ry="3.6" fill="#ff5f8a" opacity=".35"/>
+  <path d="M47.4 58.6h5.2q.6 0 .2.6l-2.2 2.4q-.6.6-1.2 0l-2.2-2.4q-.4-.6 .2-.6z" fill="#e27f95"/>${eyes}${mouth}</svg>`;
 }
 function moodNow() {
   const h = new Date().getHours(), t = targets(), d = peek(sel), s = sum(d.entries);
@@ -203,7 +206,7 @@ function renderToday() {
   const rec = recommend(t, s, d);
   $('#view').innerHTML = `
   <section class="hero">
-    <div class="hello"><button data-a="poke" aria-label="Barack">${mascot(moodNow(), 'id="masc"')}</button>
+    <div class="hello"><button data-a="poke" aria-label="Nyuszi">${mascot(moodNow(), 'id="masc"')}</button>
       <div style="flex:1"><p class="hi">${esc(greeting())}</p><p class="bubble" id="bubble">${sel === today ? esc(say(D.msg.cheers)) : `<button data-a="goToday" style="color:#fff;font-weight:800">Vissza a mai naphoz →</button>`}</p></div></div>
     <div class="week"><button data-a="wk" data-v="-7" aria-label="Előző hét" style="color:#fff;width:22px">${ic('left', 'width="18"')}</button>
       ${wk.map(k => { const dd = parseKey(k), ss = sum(peek(k).entries); return `<button class="wd ${k === sel ? 'on' : ''}" data-a="day" data-k="${k}" ${k > today ? 'style="opacity:.5"' : ''}><span>${['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'][(dd.getDay() + 6) % 7]}</span>${miniRing(ss.kcal / targets(k).budget, k === sel)}<span>${dd.getDate()}</span></button>`; }).join('')}
@@ -861,7 +864,7 @@ function renderMe() {
     <div class="card"><div class="ch"><h2>Biztonsági mentés</h2></div><p class="note">Minden adat csak ezen a telefonon tárolódik. Havonta egyszer érdemes elmenteni egy fájlba (pl. iCloud Drive-ra). A fotókkal együtt nagyobb lesz a fájl.</p>
       <div class="row"><button class="btn pri" data-a="export">Mentés fájlba</button><button class="btn" data-a="exportP">Mentés fotókkal</button><label class="btn" style="color:var(--ink);font-size:16px">Visszatöltés<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>
     <div class="card" style="text-align:center">${mascot('happy', 'style="width:70px;height:70px;margin:0 auto"')}<p style="margin:6px 0 0;font-family:Fraunces,serif;font-size:19px">Készült szeretettel, csak neked.</p>
-      <p class="note">Barack, a kabala minden nap drukkol. Koppints rá a főoldalon egy viccért.<br>Online termékadatok: <a class="link" href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</p>
+      <p class="note">Nyuszi, a kabala minden nap drukkol. Koppints rá a főoldalon egy viccért.<br>Online termékadatok: <a class="link" href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL).</p>
       <button class="btn" style="color:var(--rose);background:none;margin-top:4px" data-a="wipe">Minden adat törlése</button></div>
   </div>`;
   $('#pf').addEventListener('input', e => {
@@ -891,7 +894,7 @@ function renderMe() {
 /* ---------- onboarding ---------- */
 function onboarding() {
   const o = document.createElement('div'); o.className = 'onb';
-  o.innerHTML = `<div class="in">${mascot('wow')}<h1>Szia, ${esc(S.profile.name)}!</h1><p>Ez az app csak a tiéd. Én Barack vagyok, és ezentúl drukkolok neked minden falatnál, minden pohár víznél és minden guggolásnál.</p>
+  o.innerHTML = `<div class="in">${mascot('wow')}<h1>Szia, ${esc(S.profile.name)}!</h1><p>Ez az app csak a tiéd. Én Nyuszi vagyok, és ezentúl drukkolok neked minden falatnál, minden pohár víznél és minden guggolásnál.</p>
     <p style="font-size:15px;opacity:.85">Mondj magadról pár dolgot, hogy kiszámolhassam a napi célodat:</p>
     <form id="ob" class="grid2"><label style="grid-column:1/-1">Hogy szólítsalak?<input name="name" value="${esc(S.profile.name)}" maxlength="30"></label>
       <label>Életkor<input name="age" type="number" inputmode="numeric" value="${S.profile.age}" required></label><label>Magasság (cm)<input name="h" type="number" inputmode="numeric" value="${S.profile.h}" required></label>

@@ -7,7 +7,7 @@
 
 1. Nyisd meg a fenti címet **Safariban** (fontos: Safari, nem Chrome).
 2. Alul a **Megosztás** gomb (négyzet felfelé nyíllal) → **Főképernyőhöz adás** → **Hozzáadás**.
-3. Megjelenik a barackos ikon. Innen indítva teljes képernyős appként fut, offline is.
+3. Megjelenik a nyuszis ikon. Innen indítva teljes képernyős appként fut, offline is.
 4. Első vonalkód-beolvasáskor engedélyezni kell a kamerát.
 
 ## Push-üzenetek küldése Nikinek (OneSignal, ingyenes)

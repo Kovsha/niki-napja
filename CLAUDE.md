@@ -1,7 +1,7 @@
 # Niki napja
 
 Personal calorie / water / workout tracker PWA (Yazio-like) that the owner built for their partner, Niki.
-UI language: Hungarian. Tone: premium look, warm and playful copy (cute messages, jokes, "Barack" the peach mascot).
+UI language: Hungarian. Tone: premium look, warm and playful copy (cute messages, jokes, "Nyuszi" the bunny mascot).
 Target device: Niki's iPhone, installed from Safari via "Add to Home Screen".
 
 ## Stack
